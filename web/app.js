@@ -81,6 +81,11 @@ function renderAuth() {
   if (!area) return;
   if (state.user) {
     area.innerHTML = `
+      ${
+        state.user.role === 'admin'
+          ? '<a class="btn btn-ghost btn-sm" href="/admin.html">Panel</a>'
+          : ''
+      }
       <span class="user-chip" title="${escapeHtml(state.user.email)}">${escapeHtml(state.user.displayName)}</span>
       <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Salir</button>`;
     el('logoutBtn').addEventListener('click', logout);

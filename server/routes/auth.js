@@ -111,9 +111,12 @@ export default function authRouter(db) {
       return;
     }
 
+    // El primer usuario registrado administra la instalación; los demás son usuarios normales.
+    const userCount = Number(db.prepare('SELECT COUNT(*) AS count FROM users').get().count) || 0;
+    const role = userCount === 0 ? 'admin' : 'user';
     const info = db
-      .prepare('INSERT INTO users (email, display_name, password_hash) VALUES (?, ?, ?)')
-      .run(email, displayName, hashPassword(password));
+      .prepare('INSERT INTO users (email, display_name, password_hash, role) VALUES (?, ?, ?, ?)')
+      .run(email, displayName, hashPassword(password), role);
     const userId = Number(info.lastInsertRowid);
     setSessionCookie(req, res, createSession(db, userId));
     const user = db.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`).get(userId);
