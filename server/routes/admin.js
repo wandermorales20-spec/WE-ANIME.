@@ -186,6 +186,34 @@ export default function adminRouter(db) {
     res.json({ user: serializeAdminUser(db.prepare(`${USER_SELECT} WHERE id = ?`).get(id)) });
   });
 
+  router.delete('/admin/users/:id', (req, res) => {
+    const id = toInt(req.params.id);
+    const target = db
+      .prepare('SELECT id, role, email FROM users WHERE id = ?')
+      .get(id);
+    if (!target) return fail(res, 404, 'not_found', 'Ese usuario no existe.');
+    if (target.role === 'founder') {
+      return fail(res, 403, 'forbidden', 'La cuenta del propietario no se puede eliminar.');
+    }
+    if (target.id === req.user.id) {
+      return fail(
+        res,
+        400,
+        'self_delete',
+        'No puedes eliminar tu propia cuenta desde el panel.'
+      );
+    }
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
+    db.prepare('DELETE FROM users WHERE id = ? AND role <> \'founder\'').run(id);
+    db.prepare('INSERT INTO auth_events (user_id, action, detail, ip) VALUES (?, ?, ?, ?)').run(
+      req.user.id,
+      'user_deleted',
+      `${target.email} (por admin #${req.user.id})`,
+      req.ip ?? null
+    );
+    res.json({ deleted: id });
+  });
+
   router.get('/admin/audit', (req, res) => {
     const rows = db
       .prepare(

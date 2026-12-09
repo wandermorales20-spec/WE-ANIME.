@@ -280,6 +280,8 @@ const AUDIT_LABEL = {
   profile_updated: 'Perfil actualizado',
   avatar_uploaded: 'Foto de perfil actualizada',
   avatar_removed: 'Foto de perfil eliminada',
+  user_deleted: 'Usuario eliminado',
+  founder_activation_denied: 'Activación de insignia rechazada',
 };
 
 function renderUsers(items) {
@@ -314,7 +316,8 @@ function renderUsers(items) {
           ${
             locked
               ? '<span class="admin-hint">Rol protegido</span>'
-              : `<select data-action="user-role" aria-label="Rol de ${escapeHtml(user.email)}">${options}</select>`
+              : `<select data-action="user-role" aria-label="Rol de ${escapeHtml(user.email)}">${options}</select>
+                 <button class="admin-btn-danger" type="button" data-action="user-delete" data-name="${escapeHtml(user.displayName)}">Eliminar</button>`
           }
         </div>
       </div>`;
@@ -323,6 +326,25 @@ function renderUsers(items) {
   el('userList')
     .querySelectorAll('select[data-action="user-role"]')
     .forEach((select) => select.addEventListener('change', () => changeUserRole(select)));
+  el('userList')
+    .querySelectorAll('button[data-action="user-delete"]')
+    .forEach((button) => button.addEventListener('click', () => deleteUser(button)));
+}
+
+async function deleteUser(button) {
+  const row = button.closest('.admin-row');
+  const id = row?.dataset.id;
+  const name = button.dataset.name || 'este usuario';
+  if (!window.confirm(`¿Eliminar la cuenta de ${name}? Esta acción no se puede deshacer.`)) return;
+  button.disabled = true;
+  try {
+    await api(`/admin/users/${id}`, { method: 'DELETE' });
+    message('userMessage', `${name} fue eliminado.`, 'ok');
+    await Promise.all([loadUsers(), loadAudit(), loadSummary()]);
+  } catch (error) {
+    message('userMessage', error.message, 'error');
+    button.disabled = false;
+  }
 }
 
 async function changeUserRole(select) {
