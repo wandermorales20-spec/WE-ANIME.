@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b16">
+<meta name="description" content="Tu perfil de WE ANIME: foto, nombre y biografía.">
+<title>Mi perfil — WE ANIME</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WE ANIME">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/perfil.css">
+</head>
+<body class="perfil-page">
+
+<header class="perfil-topbar">
+  <a class="brand" href="/">WE <span>ANIME</span></a>
+  <div class="perfil-topbar-actions">
+    <a class="btn btn-ghost btn-sm" href="/">Catálogo</a>
+    <a class="btn btn-ghost btn-sm" id="panelLink" href="/admin.html" hidden>Panel</a>
+    <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Cerrar sesión</button>
+  </div>
+</header>
+
+<main class="perfil-main">
+  <p class="perfil-loading" id="loadingState">Cargando tu perfil…</p>
+
+  <section class="perfil-gate" id="gateState" hidden>
+    <h1>Necesitas iniciar sesión</h1>
+    <p class="muted">Entra o crea tu cuenta con correo y contraseña en la portada para ver y editar tu perfil.</p>
+    <a class="btn btn-primary" href="/">Ir a la portada</a>
+  </section>
+
+  <section class="perfil-card" id="profileCard" hidden>
+    <div class="perfil-cover" aria-hidden="true"></div>
+
+    <div class="perfil-body">
+      <div class="perfil-identity">
+        <div class="perfil-avatar" id="avatarHolder"></div>
+        <div class="perfil-identity-text">
+          <h1 id="profileName">—</h1>
+          <div class="perfil-badges" id="profileBadges"></div>
+          <p class="muted small" id="profileEmail"></p>
+          <p class="muted small" id="profileMeta"></p>
+        </div>
+      </div>
+
+      <div class="perfil-photo-actions">
+        <label class="btn btn-ghost btn-sm" for="avatarInput">Subir foto</label>
+        <input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <button class="btn btn-ghost btn-sm" id="avatarRemoveBtn" type="button">Quitar foto</button>
+        <span class="muted small" id="avatarStatus" role="status"></span>
+      </div>
+
+      <form id="profileForm" class="perfil-form" novalidate>
+        <label class="field">
+          <span>Nombre de usuario</span>
+          <input id="displayName" type="text" maxlength="40" autocomplete="nickname" required>
+        </label>
+        <label class="field">
+          <span>Biografía</span>
+          <textarea id="bio" rows="4" maxlength="280" placeholder="Cuéntanos qué animes te gustan"></textarea>
+        </label>
+        <p class="perfil-counter"><span id="bioCount">0</span> / 280 caracteres</p>
+        <p class="auth-message" id="profileMessage" role="status" hidden></p>
+        <div class="perfil-form-actions">
+          <button class="btn btn-primary" id="saveBtn" type="submit">Guardar cambios</button>
+          <a class="btn btn-ghost" href="/">Volver al catálogo</a>
+        </div>
+      </form>
+
+      <div class="perfil-section" id="previewSection" hidden>
+        <h2>Cómo te ve la comunidad</h2>
+        <div class="perfil-preview">
+          <div class="perfil-avatar perfil-avatar--sm" id="previewAvatar"></div>
+          <div>
+            <p class="perfil-preview-name" id="previewName"></p>
+            <p class="muted small" id="previewBio"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="perfil-section perfil-owner" id="ownerPanel" hidden>
+        <h2>Verificación FOUNDER / CEO</h2>
+        <p class="muted small">
+          Tu correo está autorizado en el servidor. Escribe la clave de activación para mostrar la
+          insignia en tu perfil y junto a tu nombre.
+        </p>
+        <div class="perfil-owner-row">
+          <input id="ownerKey" type="password" placeholder="Clave de activación" autocomplete="off">
+          <button class="btn btn-primary btn-sm" id="ownerActivateBtn" type="button">Activar insignia</button>
+        </div>
+      </div>
+
+      <div class="perfil-section">
+        <h2>Tu cuenta</h2>
+        <dl class="perfil-data">
+          <div><dt>Rol</dt><dd id="accountRole">—</dd></div>
+          <div><dt>Acceso</dt><dd id="accountProvider">—</dd></div>
+          <div><dt>Miembro desde</dt><dd id="accountSince">—</dd></div>
+          <div><dt>Favoritos</dt><dd id="accountFavorites">—</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="/perfil.js"></script>
+</body>
+</html>
