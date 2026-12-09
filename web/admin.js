@@ -259,6 +259,130 @@ async function loadReports() {
   }
 }
 
+/* ---------- Usuarios y auditoría ---------- */
+
+const ROLE_LABEL = {
+  founder: 'FOUNDER / CEO',
+  admin: 'Administrador',
+  moderator: 'Moderador',
+  user: 'Usuario',
+};
+
+const AUDIT_LABEL = {
+  register: 'Registro con correo',
+  login: 'Inicio de sesión',
+  logout: 'Cierre de sesión',
+  google_login: 'Inicio con Google',
+  google_registered: 'Registro con Google',
+  google_linked: 'Cuenta vinculada con Google',
+  role_changed: 'Cambio de rol',
+  founder_granted: 'Insignia FOUNDER concedida',
+  profile_updated: 'Perfil actualizado',
+  avatar_uploaded: 'Foto de perfil actualizada',
+  avatar_removed: 'Foto de perfil eliminada',
+};
+
+function renderUsers(items) {
+  if (!items.length) {
+    el('userList').innerHTML = '<p class="admin-empty">Todavía no hay usuarios.</p>';
+    return;
+  }
+  el('userList').innerHTML = items
+    .map((user) => {
+      const locked = user.role === 'founder';
+      const options = ['user', 'moderator', 'admin']
+        .map(
+          (role) =>
+            `<option value="${role}"${user.role === role ? ' selected' : ''}>${ROLE_LABEL[role]}</option>`
+        )
+        .join('');
+      return `
+      <div class="admin-row" data-id="${user.id}">
+        <div class="admin-row-main">
+          <span class="admin-row-title">
+            ${escapeHtml(user.displayName)}
+            ${user.role === 'founder' ? '<span class="badge">FOUNDER / CEO</span>' : ''}
+          </span>
+          <span class="admin-row-meta">
+            ${escapeHtml(user.email)}
+            · ${ROLE_LABEL[user.role] || escapeHtml(user.role)}
+            · ${user.provider === 'google' ? 'Google' : 'correo'}
+            ${user.avatarUrl ? ' · con foto' : ''}
+          </span>
+        </div>
+        <div class="admin-row-actions">
+          ${
+            locked
+              ? '<span class="admin-hint">Rol protegido</span>'
+              : `<select data-action="user-role" aria-label="Rol de ${escapeHtml(user.email)}">${options}</select>`
+          }
+        </div>
+      </div>`;
+    })
+    .join('');
+  el('userList')
+    .querySelectorAll('select[data-action="user-role"]')
+    .forEach((select) => select.addEventListener('change', () => changeUserRole(select)));
+}
+
+async function changeUserRole(select) {
+  const row = select.closest('.admin-row');
+  const id = row?.dataset.id;
+  select.disabled = true;
+  try {
+    const { user } = await api(`/admin/users/${id}`, {
+      method: 'PATCH',
+      body: { role: select.value },
+    });
+    message('userMessage', `${user.displayName} ahora es ${ROLE_LABEL[user.role] || user.role}.`, 'ok');
+    await Promise.all([loadUsers(), loadAudit(), loadSummary()]);
+  } catch (error) {
+    message('userMessage', error.message, 'error');
+    select.disabled = false;
+    await loadUsers();
+  }
+}
+
+async function loadUsers() {
+  try {
+    const { items } = await api('/admin/users');
+    renderUsers(items);
+  } catch (error) {
+    el('userList').innerHTML = `<p class="admin-empty">${escapeHtml(error.message)}</p>`;
+  }
+}
+
+function renderAudit(items) {
+  if (!items.length) {
+    el('auditList').innerHTML = '<p class="admin-empty">Sin actividad registrada.</p>';
+    return;
+  }
+  el('auditList').innerHTML = items
+    .map(
+      (entry) => `
+      <div class="admin-row">
+        <div class="admin-row-main">
+          <span class="admin-row-title">${escapeHtml(AUDIT_LABEL[entry.action] || entry.action)}</span>
+          <span class="admin-row-meta">
+            ${escapeHtml(entry.userEmail || 'sistema')}
+            ${entry.detail ? ` · ${escapeHtml(entry.detail)}` : ''}
+            · ${escapeHtml(entry.createdAt)}
+          </span>
+        </div>
+      </div>`
+    )
+    .join('');
+}
+
+async function loadAudit() {
+  try {
+    const { items } = await api('/admin/audit');
+    renderAudit(items);
+  } catch (error) {
+    el('auditList').innerHTML = `<p class="admin-empty">${escapeHtml(error.message)}</p>`;
+  }
+}
+
 /* ---------- Eventos ---------- */
 
 el('animeForm').addEventListener('submit', async (event) => {
@@ -422,7 +546,7 @@ async function boot() {
     );
     return;
   }
-  if (state.user.role !== 'admin') {
+  if (!state.user.isAdmin && state.user.role !== 'moderator' && !state.user.isFounder) {
     showGuard(
       'Sin permisos de administrador',
       `La cuenta ${escapeHtml(state.user.email)} no es administradora. ` +
@@ -433,8 +557,10 @@ async function boot() {
 
   el('adminGuard').hidden = true;
   el('adminContent').hidden = false;
-  el('adminUser').textContent = state.user.displayName;
-  await Promise.all([loadSummary(), loadAnimes(), loadReports()]);
+  el('adminUser').innerHTML = `${escapeHtml(state.user.displayName)}${
+    state.user.isFounder ? ' <span class="badge">FOUNDER / CEO</span>' : ''
+  }`;
+  await Promise.all([loadSummary(), loadAnimes(), loadReports(), loadUsers(), loadAudit()]);
 }
 
 boot();
