@@ -1,0 +1,105 @@
+/* ---------- Etapa 3: reproductor y progreso ---------- */
+
+.episode-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.episode-btn:hover,
+.episode-btn:focus-visible {
+  background: var(--panel-2);
+  border-color: var(--line);
+  outline: none;
+}
+
+.episode-btn .ep-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ep-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.episode-btn.watched .ep-num {
+  color: var(--blue);
+}
+
+.progress-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+
+.progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue), var(--violet));
+}
+
+.continue-card {
+  cursor: pointer;
+}
+
+.player-dialog {
+  width: min(880px, 94vw);
+  padding: 18px;
+}
+
+.player-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.player-head h2 {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+}
+
+#playerVideo {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: #000;
+  display: block;
+}
+
+#playerVideo[hidden] {
+  display: none;
+}
+
+.player-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.player-actions .btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

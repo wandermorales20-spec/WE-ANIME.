@@ -9,6 +9,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/auth.css">
+<link rel="stylesheet" href="/player.css">
 </head>
 <body>
 <a class="skip-link" href="#catalogo">Saltar al catálogo</a>
@@ -69,9 +70,10 @@
   <section class="section" id="continuar">
     <div class="section-head">
       <h2>Continuar viendo</h2>
-      <span class="tag">Requiere cuenta y reproductor</span>
+      <span class="tag" id="continueTag">Inicia sesión para sincronizar tu progreso</span>
     </div>
-    <p class="empty">Tu cuenta ya guarda la lista y la sesión en el servidor. El progreso por episodio y el reproductor llegan en la Etapa 3, y se sincronizarán entre tu móvil y tu computadora.</p>
+    <div class="grid" id="continueGrid"></div>
+    <p class="empty" id="continueEmpty">Aquí aparecerán los episodios que empieces. Tu progreso se guarda en tu cuenta y se sincroniza entre tu móvil y tu computadora.</p>
   </section>
 
   <section class="section" id="mi-lista">
@@ -95,7 +97,7 @@
 
 <footer class="site-footer">
   <p>WE ANIME · Proyecto en desarrollo · Interfaz en español</p>
-  <p class="muted small">Etapas 1 y 2: catálogo y cuentas servidos por nuestra propia API (Express + SQLite).</p>
+  <p class="muted small">Etapas 1–3: catálogo, cuentas, reproductor y progreso servidos por nuestra propia API (Express + SQLite).</p>
 </footer>
 
 <dialog id="authDialog" class="detail auth-dialog">
@@ -144,6 +146,22 @@
   </div>
   <p id="detailSynopsis" class="detail-synopsis"></p>
   <div id="detailSeasons" class="seasons"></div>
+</dialog>
+
+<dialog id="playerDialog" class="detail player-dialog">
+  <div class="player-head">
+    <div>
+      <p class="eyebrow" id="playerAnime"></p>
+      <h2 id="playerTitle"></h2>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="closePlayerBtn" type="button">Cerrar</button>
+  </div>
+  <video id="playerVideo" controls playsinline preload="metadata" hidden></video>
+  <p class="notice" id="playerNotice" hidden></p>
+  <div class="player-actions">
+    <button class="btn btn-primary" id="markWatchedBtn" type="button">Marcar como visto</button>
+    <span class="muted small" id="playerStatus"></span>
+  </div>
 </dialog>
 
 <script type="module" src="/app.js"></script>
