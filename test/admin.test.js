@@ -45,10 +45,15 @@ function call(path, { method = 'GET', cookie, body } = {}) {
   });
 }
 
-test('el primer usuario registrado es administrador y el segundo es usuario normal', async () => {
+test('el registro público crea cuentas normales y el rol se concede solo en el servidor', async () => {
   const first = await register('admin@we-anime.test', 'Admin');
   assert.equal(first.status, 201);
-  assert.equal(first.body.user.role, 'admin');
+  // Nadie obtiene permisos por registrarse: el rol inicial siempre es usuario normal.
+  assert.equal(first.body.user.role, 'user');
+  assert.equal(first.body.user.isAdmin, false);
+  assert.equal(first.body.user.isFounder, false);
+  // El rol administrativo se concede en el servidor (base de datos/panel), nunca desde el registro.
+  db.prepare("UPDATE users SET role = 'admin' WHERE email = ?").run('admin@we-anime.test');
   adminCookie = first.cookie;
 
   const second = await register('fan@we-anime.test', 'Fan');
