@@ -137,7 +137,6 @@ CREATE INDEX IF NOT EXISTS idx_animes_status ON animes (status);
 CREATE INDEX IF NOT EXISTS idx_animes_featured ON animes (featured);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions (expires_at);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub) WHERE google_sub IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_auth_events_user ON auth_events (user_id);
 `;
 
@@ -221,6 +220,10 @@ export function upgradeUsersTable(db) {
 export function migrate(db) {
   db.exec(SCHEMA);
   upgradeUsersTable(db);
+  // El índice se crea después de la migración: en bases antiguas la columna aún no existía.
+  db.exec(
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub) WHERE google_sub IS NOT NULL'
+  );
 }
 
 /** Inserta el catálogo inicial solo si la base de datos está vacía. */
