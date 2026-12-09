@@ -160,7 +160,7 @@ export default function catalogRouter(db) {
       'SELECT id, number, title FROM seasons WHERE anime_id = ? ORDER BY number'
     ).all(row.id);
     const episodeStatement = prepare(`
-      SELECT number, title, synopsis, duration_seconds, video_url, thumbnail_url
+      SELECT id, number, title, synopsis, duration_seconds, video_url, thumbnail_url
         FROM episodes
        WHERE season_id = ? AND published = 1
        ORDER BY number
@@ -170,6 +170,7 @@ export default function catalogRouter(db) {
       number: season.number,
       title: season.title,
       episodes: episodeStatement.all(season.id).map((episode) => ({
+        id: episode.id,
         number: episode.number,
         title: episode.title,
         synopsis: episode.synopsis,

@@ -15,6 +15,9 @@ const state = {
   user: null,
   favorites: {},
   authMode: 'login',
+  progress: {},
+  continueItems: [],
+  player: null,
 };
 
 const el = (id) => document.getElementById(id);
@@ -160,6 +163,7 @@ async function logout() {
   state.user = null;
   renderAuth();
   await loadFavorites();
+  await loadProgress();
 }
 
 /* ---------- Favoritos (servidor si hay sesión, si no este navegador) ---------- */
@@ -190,6 +194,7 @@ async function loadSession() {
   }
   renderAuth();
   await loadFavorites();
+  await loadProgress();
 }
 
 async function loadFavorites() {
@@ -206,6 +211,156 @@ async function loadFavorites() {
   }
   renderFavorites();
   updateFavoriteButton();
+}
+
+/* ---------- Progreso y reproductor ---------- */
+
+async function loadProgress() {
+  if (!state.user) {
+    state.continueItems = [];
+    state.progress = {};
+    renderContinue();
+    return;
+  }
+  try {
+    const { items } = await apiFetch('/me/progress');
+    state.continueItems = items;
+  } catch {
+    state.continueItems = [];
+  }
+  renderContinue();
+}
+
+function renderContinue() {
+  const grid = el('continueGrid');
+  if (!grid) return;
+  const items = state.continueItems;
+  grid.innerHTML = items
+    .map((item) => {
+      const percent = item.durationSeconds
+        ? Math.min(100, Math.round((item.positionSeconds / item.durationSeconds) * 100))
+        : 0;
+      return `
+      <article class="card continue-card" data-slug="${escapeHtml(item.anime.slug)}"
+               data-episode-id="${item.episodeId}"
+               data-episode-number="${item.episodeNumber}"
+               data-season-number="${item.seasonNumber}"
+               data-episode-title="${escapeHtml(item.episodeTitle)}"
+               data-video-url="${escapeHtml(item.videoUrl || '')}"
+               data-duration="${item.durationSeconds ?? ''}"
+               tabindex="0" role="button"
+               aria-label="Continuar ${escapeHtml(item.anime.title)}, episodio ${item.episodeNumber}">
+        ${posterMarkup(item.anime)}
+        <div class="card-body">
+          <strong>${escapeHtml(item.anime.title)}</strong>
+          <span class="muted small card-genres">T${item.seasonNumber} · Episodio ${item.episodeNumber}</span>
+          <div class="progress-bar" role="presentation"><span style="width:${percent}%"></span></div>
+          <span class="muted small">${percent}% visto</span>
+        </div>
+      </article>`;
+    })
+    .join('');
+
+  el('continueEmpty').hidden = items.length > 0;
+  el('continueTag').textContent = state.user
+    ? items.length
+      ? `${items.length} ${items.length === 1 ? 'título' : 'títulos'} en curso`
+      : 'Sin episodios en curso'
+    : 'Inicia sesión para sincronizar tu progreso';
+}
+
+async function saveProgress(episodeId, positionSeconds, durationSeconds) {
+  if (!state.user || !episodeId) return;
+  try {
+    const result = await apiSend(`/me/progress/${episodeId}`, 'PUT', {
+      positionSeconds,
+      durationSeconds,
+    });
+    state.progress[episodeId] = result;
+    await loadProgress();
+    markWatchedBadges();
+  } catch {
+    /* el progreso se reintenta en el siguiente avance */
+  }
+}
+
+function markWatchedBadges() {
+  document.querySelectorAll('.episode-btn[data-episode-id]').forEach((button) => {
+    const entry = state.progress[Number(button.dataset.episodeId)];
+    button.classList.toggle('watched', Boolean(entry?.completed));
+    const badge = button.querySelector('.ep-badge');
+    if (badge) badge.textContent = entry?.completed ? 'Visto' : '';
+  });
+}
+
+async function loadAnimeProgress(slug) {
+  if (!state.user) return;
+  try {
+    const { items } = await apiFetch(`/me/progress/anime/${encodeURIComponent(slug)}`);
+    for (const item of items) state.progress[item.episodeId] = item;
+  } catch {
+    /* sin progreso previo */
+  }
+  markWatchedBadges();
+}
+
+function openPlayer(info) {
+  state.player = info;
+  el('playerAnime').textContent = info.animeTitle || '';
+  el('playerTitle').textContent = `T${info.seasonNumber} · Episodio ${info.episodeNumber} · ${info.episodeTitle}`;
+
+  const video = el('playerVideo');
+  const notice = el('playerNotice');
+  const saved = state.progress[info.episodeId];
+  video.pause();
+
+  if (info.videoUrl) {
+    video.hidden = false;
+    notice.hidden = true;
+    video.src = info.videoUrl;
+    video.onloadedmetadata = () => {
+      if (saved?.positionSeconds) video.currentTime = saved.positionSeconds;
+    };
+  } else {
+    video.hidden = true;
+    video.removeAttribute('src');
+    video.load();
+    notice.hidden = false;
+    notice.textContent =
+      'Este episodio todavía no tiene un vídeo autorizado cargado. Puedes marcarlo como visto para llevar tu progreso; el material se añadirá desde el panel de administración.';
+  }
+
+  el('markWatchedBtn').disabled = !state.user;
+  el('playerStatus').textContent = !state.user
+    ? 'Inicia sesión para guardar tu progreso.'
+    : saved?.completed
+      ? 'Ya está marcado como visto.'
+      : 'Tu avance se guarda en tu cuenta.';
+
+  const dialog = el('playerDialog');
+  if (!dialog.open) dialog.showModal();
+}
+
+function closePlayer() {
+  const video = el('playerVideo');
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  state.player = null;
+  const dialog = el('playerDialog');
+  if (dialog.open) dialog.close();
+}
+
+function playerInfoFromCard(card) {
+  return {
+    animeTitle: card.dataset.animeTitle || state.detail?.anime.title || '',
+    episodeId: Number(card.dataset.episodeId),
+    episodeNumber: Number(card.dataset.episodeNumber),
+    episodeTitle: card.dataset.episodeTitle || '',
+    seasonNumber: Number(card.dataset.seasonNumber),
+    videoUrl: card.dataset.videoUrl || null,
+    durationSeconds: card.dataset.duration ? Number(card.dataset.duration) : null,
+  };
 }
 
 async function toggleFavorite(item) {
@@ -366,7 +521,7 @@ async function loadHealth() {
       ['Temporadas y episodios', `${health.catalog.seasons} temporadas · ${health.catalog.episodes} episodios`, 'Operativo'],
       ['API y base de datos', 'Express + SQLite propios', 'Operativo'],
       ['Cuentas y sesiones', 'Contraseñas cifradas (scrypt) y sesión con cookie httpOnly', 'Operativo'],
-      ['Reproductor y progreso', 'Etapa 3', 'Pendiente'],
+      ['Reproductor y progreso', 'Vídeo autorizado y avance guardado por episodio', 'Operativo'],
       ['Panel de administración', 'Etapa 4', 'Pendiente'],
     ];
     grid.innerHTML = rows
@@ -454,13 +609,22 @@ async function openDetail(slug) {
               .map(
                 (episode) => `
               <li class="episode">
-                <span class="ep-num">${episode.number}</span>
-                <span class="ep-body">
-                  <strong>${escapeHtml(episode.title)}</strong>
-                  <span class="muted small">${escapeHtml(formatDuration(episode.durationSeconds))}${
-                    episode.videoUrl ? '' : ' · Sin vídeo autorizado todavía'
-                  }</span>
-                </span>
+                <button class="episode-btn" type="button"
+                        data-episode-id="${episode.id ?? ''}"
+                        data-episode-number="${episode.number}"
+                        data-episode-title="${escapeHtml(episode.title)}"
+                        data-season-number="${season.number}"
+                        data-video-url="${escapeHtml(episode.videoUrl || '')}"
+                        data-duration="${episode.durationSeconds ?? ''}">
+                  <span class="ep-num">${episode.number}</span>
+                  <span class="ep-body">
+                    <strong>${escapeHtml(episode.title)}</strong>
+                    <span class="muted small">${escapeHtml(formatDuration(episode.durationSeconds))}${
+                      episode.videoUrl ? '' : ' · Sin vídeo autorizado todavía'
+                    }</span>
+                  </span>
+                  <span class="ep-badge" aria-hidden="true"></span>
+                </button>
               </li>`
               )
               .join('')}
@@ -472,6 +636,7 @@ async function openDetail(slug) {
 
     el('favoriteBtn').disabled = false;
     updateFavoriteButton();
+    if (state.user) loadAnimeProgress(anime.slug);
   } catch (error) {
     el('detailTitle').textContent = 'No se pudo abrir la ficha';
     el('detailSynopsis').textContent = error.message;
@@ -546,6 +711,59 @@ function bindEvents() {
   });
   el('detailDialog').addEventListener('click', (event) => {
     if (event.target === el('detailDialog')) closeDetail();
+  });
+
+  el('detailSeasons').addEventListener('click', (event) => {
+    const button = event.target.closest('.episode-btn');
+    if (!button) return;
+    openPlayer(playerInfoFromCard(button));
+  });
+
+  const continueGrid = el('continueGrid');
+  continueGrid.addEventListener('click', (event) => {
+    const card = event.target.closest('.continue-card');
+    if (card) openPlayer(playerInfoFromCard(card));
+  });
+  continueGrid.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const card = event.target.closest('.continue-card');
+    if (!card) return;
+    event.preventDefault();
+    openPlayer(playerInfoFromCard(card));
+  });
+
+  el('closePlayerBtn').addEventListener('click', closePlayer);
+  el('playerDialog').addEventListener('click', (event) => {
+    if (event.target === el('playerDialog')) closePlayer();
+  });
+  el('playerDialog').addEventListener('close', () => {
+    const video = el('playerVideo');
+    video.pause();
+  });
+
+  el('markWatchedBtn').addEventListener('click', async () => {
+    const info = state.player;
+    if (!info) return;
+    const button = el('markWatchedBtn');
+    button.disabled = true;
+    const duration = info.durationSeconds || 1440;
+    await saveProgress(info.episodeId, duration, duration);
+    el('playerStatus').textContent = 'Marcado como visto.';
+    button.disabled = false;
+  });
+
+  let lastSave = 0;
+  el('playerVideo').addEventListener('timeupdate', () => {
+    const video = el('playerVideo');
+    if (!state.player || !Number.isFinite(video.duration) || video.duration <= 0) return;
+    const now = Date.now();
+    if (now - lastSave < 10000) return;
+    lastSave = now;
+    saveProgress(state.player.episodeId, video.currentTime, video.duration);
+  });
+  el('playerVideo').addEventListener('ended', () => {
+    const video = el('playerVideo');
+    if (state.player) saveProgress(state.player.episodeId, video.duration, video.duration);
   });
 
   el('authLoginTab').addEventListener('click', () => setAuthMode('login'));
