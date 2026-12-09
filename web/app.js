@@ -151,6 +151,189 @@ async function submitAuth(event) {
   }
 }
 
+/* ---------- Foto, insignia y perfil ---------- */
+
+function avatarMarkup(user, size = 'sm') {
+  const name = escapeHtml(user.displayName || 'Fan');
+  const initial = escapeHtml((user.displayName || '?').trim().charAt(0).toUpperCase() || '?');
+  if (user.avatarUrl) {
+    return `<img class="avatar avatar-${size}" src="${escapeHtml(user.avatarUrl)}" alt="Foto de ${name}">`;
+  }
+  return `<span class="avatar avatar-${size} avatar-fallback" aria-hidden="true">${initial}</span>`;
+}
+
+function badgeMarkup(user) {
+  if (user.isFounder) return '<span class="badge badge-founder">FOUNDER / CEO</span>';
+  if (user.role === 'moderator') return '<span class="badge badge-staff">MODERADOR</span>';
+  if (user.role === 'admin') return '<span class="badge badge-staff">ADMIN</span>';
+  return '';
+}
+
+async function loadProviders() {
+  const button = el('googleBtn');
+  const hint = el('googleHint');
+  if (!button) return;
+  let providers = { google: false };
+  try {
+    providers = await apiFetch('/auth/providers');
+  } catch {
+    /* proveedores no disponibles */
+  }
+  if (providers && providers.google) {
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      window.location.href = '/api/auth/google/start?next=/'; 
+    });
+  } else {
+    button.disabled = true;
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent =
+        'Google se activará cuando el servidor tenga GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET. Mientras tanto puedes entrar con tu correo.';
+    }
+  }
+}
+
+function handleOAuthReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const result = params.get('google');
+  if (!result) return;
+  const reason = params.get('reason');
+  const reasons = {
+    not_configured: 'El acceso con Google no está configurado en el servidor.',
+    verification_failed: 'No pudimos verificar tu correo de Google. Intenta de nuevo.',
+    cancelled: 'Cancelaste el acceso con Google.',
+    exchange_failed: 'Google no completó el inicio de sesión. Intenta de nuevo.',
+    unavailable: 'No pudimos contactar a Google en este momento.',
+    state_mismatch: 'La solicitud de Google caducó. Intenta de nuevo.',
+  };
+  params.delete('google');
+  params.delete('reason');
+  const query = params.toString();
+  window.history.replaceState(
+    {},
+    '',
+    `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+  );
+  if (result === 'error') {
+    openAuth('login');
+    setAuthMessage(reasons[reason] || 'No se pudo completar el acceso con Google.', 'error');
+  }
+}
+
+function setProfileMessage(text, kind = 'info') {
+  const box = el('profileMessage');
+  if (!box) return;
+  box.textContent = text || '';
+  box.className = `auth-message${text ? ` ${kind}` : ''}`;
+  box.hidden = !text;
+}
+
+function renderProfile(user) {
+  if (!user) return;
+  const holder = el('profileAvatar');
+  if (holder) holder.innerHTML = avatarMarkup(user, 'lg');
+  el('profileName').textContent = user.displayName;
+  el('profileEmail').textContent = user.email;
+  el('profileBadges').innerHTML =
+    badgeMarkup(user) || '<span class="badge badge-muted">MIEMBRO</span>';
+  el('profileDisplayName').value = user.displayName || '';
+  el('profileBio').value = user.bio || '';
+  el('avatarRemoveBtn').disabled = !user.avatarUrl;
+  el('ownerPanel').hidden = !user.founderPending;
+  el('avatarStatus').textContent =
+    user.provider === 'google' ? 'Cuenta vinculada con Google' : '';
+  setProfileMessage('');
+}
+
+function openProfile() {
+  if (!state.user) return;
+  renderProfile(state.user);
+  const dialog = el('profileDialog');
+  if (dialog && !dialog.open) dialog.showModal();
+}
+
+async function saveProfile(event) {
+  event.preventDefault();
+  const button = el('profileSaveBtn');
+  button.disabled = true;
+  setProfileMessage('Guardando…');
+  try {
+    const data = await apiSend('/me', 'PATCH', {
+      displayName: el('profileDisplayName').value.trim(),
+      bio: el('profileBio').value.trim(),
+    });
+    state.user = data.user;
+    renderAuth();
+    renderProfile(state.user);
+    setProfileMessage('Perfil actualizado.', 'ok');
+  } catch (error) {
+    setProfileMessage(error.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function uploadAvatar(file) {
+  if (!file) return;
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    setProfileMessage('Usa una imagen PNG, JPG o WebP.', 'error');
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    setProfileMessage('La imagen supera 2 MB. Elige una más ligera.', 'error');
+    return;
+  }
+  el('avatarStatus').textContent = 'Subiendo foto…';
+  try {
+    const response = await fetch('/api/me/avatar', {
+      method: 'POST',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.message || `Error ${response.status}`);
+    state.user = data.user;
+    renderAuth();
+    renderProfile(state.user);
+    setProfileMessage('Foto actualizada.', 'ok');
+  } catch (error) {
+    setProfileMessage(error.message, 'error');
+    el('avatarStatus').textContent = '';
+  }
+}
+
+async function removeAvatar() {
+  el('avatarStatus').textContent = 'Quitando foto…';
+  try {
+    const data = await apiSend('/me/avatar', 'DELETE');
+    state.user = data.user;
+    renderAuth();
+    renderProfile(state.user);
+    setProfileMessage('Foto eliminada. Usas el avatar predeterminado.', 'ok');
+  } catch (error) {
+    setProfileMessage(error.message, 'error');
+    el('avatarStatus').textContent = '';
+  }
+}
+
+async function activateOwner() {
+  const button = el('ownerActivateBtn');
+  button.disabled = true;
+  setProfileMessage('Verificando tu correo autorizado…');
+  try {
+    const data = await apiSend('/owner/activate', 'POST');
+    state.user = data.user;
+    renderAuth();
+    renderProfile(state.user);
+    setProfileMessage('Insignia FOUNDER / CEO activada.', 'ok');
+  } catch (error) {
+    setProfileMessage(error.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function mergeLocalFavorites() {
   const slugs = Object.keys(readLocalFavorites());
   if (!slugs.length) return;
@@ -813,6 +996,15 @@ function bindEvents() {
   el('authRegisterTab').addEventListener('click', () => setAuthMode('register'));
   el('authForm').addEventListener('submit', submitAuth);
   el('authCancelBtn').addEventListener('click', () => el('authDialog').close());
+  el('profileForm').addEventListener('submit', saveProfile);
+  el('profileCloseBtn').addEventListener('click', () => el('profileDialog').close());
+  el('avatarRemoveBtn').addEventListener('click', removeAvatar);
+  el('ownerActivateBtn').addEventListener('click', activateOwner);
+  el('avatarInput').addEventListener('change', (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    uploadAvatar(file);
+  });
   el('authDialog').addEventListener('click', (event) => {
     if (event.target === el('authDialog')) el('authDialog').close();
   });
@@ -820,6 +1012,8 @@ function bindEvents() {
 
 function init() {
   bindEvents();
+  loadProviders();
+  handleOAuthReturn();
   loadSession();
   loadGenres();
   loadFeatured();
