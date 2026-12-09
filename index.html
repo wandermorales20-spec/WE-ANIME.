@@ -157,10 +157,10 @@ $("signOut").addEventListener("click",async()=>{
  const {error}=await supabase.auth.signOut();if(error){say("profileMessage","No se pudo cerrar sesión: "+error.message);return}
  currentUser=null;currentProfile=null;profileDialog.close();await syncSession();
 });
-supabase.auth.onAuthStateChange(async(event,session)=>{
+supabase.auth.onAuthStateChange((event,session)=>{
  currentUser=session?.user||null;
  $("authOpen").hidden=!!currentUser;$("accountOpen").hidden=!currentUser;
- if(currentUser){try{await loadProfile(currentUser)}catch(e){console.error(e)}}
+ if(currentUser){const user=currentUser;Promise.resolve().then(()=>loadProfile(user)).catch(e=>console.error("No se pudo cargar el perfil:",e))}
 });
 syncSession().catch(e=>console.error("WE ANIME auth:",e));
 </script>
