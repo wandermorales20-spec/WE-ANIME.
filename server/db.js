@@ -73,9 +73,16 @@ CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL UNIQUE,
   display_name TEXT NOT NULL,
-  password_hash TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin')),
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  password_hash TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','moderator','admin','founder')),
+  bio TEXT NOT NULL DEFAULT '',
+  avatar_url TEXT,
+  provider TEXT NOT NULL DEFAULT 'password' CHECK (provider IN ('password','google','linked')),
+  google_sub TEXT,
+  email_verified INTEGER NOT NULL DEFAULT 0 CHECK (email_verified IN (0,1)),
+  founder_pending INTEGER NOT NULL DEFAULT 0 CHECK (founder_pending IN (0,1)),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -114,6 +121,15 @@ CREATE TABLE IF NOT EXISTS support_reports (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS auth_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  action TEXT NOT NULL,
+  detail TEXT,
+  ip TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_anime_genres_genre ON anime_genres (genre_id);
 CREATE INDEX IF NOT EXISTS idx_seasons_anime ON seasons (anime_id);
 CREATE INDEX IF NOT EXISTS idx_episodes_season ON episodes (season_id);
@@ -121,10 +137,90 @@ CREATE INDEX IF NOT EXISTS idx_animes_status ON animes (status);
 CREATE INDEX IF NOT EXISTS idx_animes_featured ON animes (featured);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions (expires_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users (google_sub) WHERE google_sub IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_auth_events_user ON auth_events (user_id);
 `;
+
+const USERS_UPGRADE_SQL = `
+CREATE TABLE users_upgrade (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL UNIQUE,
+  display_name TEXT NOT NULL,
+  password_hash TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','moderator','admin','founder')),
+  bio TEXT NOT NULL DEFAULT '',
+  avatar_url TEXT,
+  provider TEXT NOT NULL DEFAULT 'password' CHECK (provider IN ('password','google','linked')),
+  google_sub TEXT,
+  email_verified INTEGER NOT NULL DEFAULT 0 CHECK (email_verified IN (0,1)),
+  founder_pending INTEGER NOT NULL DEFAULT 0 CHECK (founder_pending IN (0,1)),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`;
+
+/**
+ * Migración aditiva de la tabla users: conserva los usuarios existentes y
+ * amplía los roles permitidos (moderator, founder) y los campos de perfil.
+ */
+export function upgradeUsersTable(db) {
+  const table = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'")
+    .get();
+  if (!table?.sql) return false;
+
+  const legacyRoles = !table.sql.includes("'founder'");
+  if (legacyRoles) {
+    // Reconstrucción con los mismos ids: las claves foráneas siguen siendo válidas.
+    db.pragma('foreign_keys = OFF');
+    try {
+      db.exec('BEGIN');
+      db.exec(USERS_UPGRADE_SQL);
+      db.exec(`
+        INSERT INTO users_upgrade (id, email, display_name, password_hash, role, bio, avatar_url,
+                                   provider, google_sub, email_verified, founder_pending,
+                                   created_at, updated_at)
+        SELECT id, email, display_name, password_hash,
+               CASE WHEN role = 'admin' THEN 'admin' ELSE 'user' END,
+               '', NULL, 'password', NULL, 0, 0, created_at, created_at
+          FROM users
+      `);
+      db.exec('DROP TABLE users');
+      db.exec('ALTER TABLE users_upgrade RENAME TO users');
+      db.exec('COMMIT');
+    } catch (error) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        /* la transacción ya estaba cerrada */
+      }
+      throw error;
+    } finally {
+      db.pragma('foreign_keys = ON');
+    }
+    return true;
+  }
+
+  // Bases creadas antes de añadir alguna columna de perfil.
+  const columns = new Set(db.prepare('PRAGMA table_info(users)').all().map((column) => column.name));
+  const additions = [
+    ['bio', "TEXT NOT NULL DEFAULT ''"],
+    ['avatar_url', 'TEXT'],
+    ['provider', "TEXT NOT NULL DEFAULT 'password'"],
+    ['google_sub', 'TEXT'],
+    ['email_verified', 'INTEGER NOT NULL DEFAULT 0'],
+    ['founder_pending', 'INTEGER NOT NULL DEFAULT 0'],
+    ['updated_at', 'TEXT'],
+  ];
+  for (const [name, type] of additions) {
+    if (!columns.has(name)) db.exec(`ALTER TABLE users ADD COLUMN ${name} ${type}`);
+  }
+  db.exec('UPDATE users SET updated_at = created_at WHERE updated_at IS NULL');
+  return false;
+}
 
 export function migrate(db) {
   db.exec(SCHEMA);
+  upgradeUsersTable(db);
 }
 
 /** Inserta el catálogo inicial solo si la base de datos está vacía. */

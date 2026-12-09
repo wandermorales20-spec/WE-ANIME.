@@ -59,7 +59,10 @@ export function findSessionUser(db, token) {
   if (!token) return null;
   const row = db
     .prepare(
-      `SELECT u.id, u.email, u.display_name AS displayName, u.role, u.created_at AS createdAt,
+      `SELECT u.id, u.email, u.display_name AS displayName, u.role, u.bio,
+              u.avatar_url AS avatarUrl, u.provider, u.email_verified AS emailVerified,
+              u.founder_pending AS founderPending, u.created_at AS createdAt,
+              (u.password_hash <> '') AS hasPassword,
               s.expires_at AS expiresAt
          FROM sessions s
          JOIN users u ON u.id = s.user_id
@@ -76,6 +79,12 @@ export function findSessionUser(db, token) {
     email: row.email,
     displayName: row.displayName,
     role: row.role,
+    bio: row.bio ?? '',
+    avatarUrl: row.avatarUrl ?? null,
+    provider: row.provider ?? 'password',
+    emailVerified: row.emailVerified === 1,
+    founderPending: row.founderPending === 1,
+    hasPassword: Boolean(row.hasPassword),
     createdAt: row.createdAt,
   };
 }
@@ -151,17 +160,29 @@ export function requireUser(req, res, next) {
   next();
 }
 
-export function requireAdmin(req, res, next) {
-  if (!req.user) {
-    res.status(401).json({ error: 'unauthorized', message: 'Necesitas iniciar sesión.' });
-    return;
-  }
-  if (req.user.role !== 'admin') {
-    res.status(403).json({ error: 'forbidden', message: 'Esta acción requiere permisos de administración.' });
-    return;
-  }
-  next();
+/** Exige que la sesión tenga uno de los roles indicados (siempre comprobado en el servidor). */
+export function requireRole(...roles) {
+  const allowed = new Set(roles);
+  return (req, res, next) => {
+    if (!req.user) {
+      res.status(401).json({ error: 'unauthorized', message: 'Necesitas iniciar sesión.' });
+      return;
+    }
+    if (!allowed.has(req.user.role)) {
+      res
+        .status(403)
+        .json({ error: 'forbidden', message: 'Esta acción requiere permisos de administración.' });
+      return;
+    }
+    next();
+  };
 }
+
+/** Administración completa: el propietario (founder) y los administradores. */
+export const requireAdmin = requireRole('admin', 'founder');
+
+/** Personal con acceso al panel: incluye moderadores (solo reportes). */
+export const requireStaff = requireRole('admin', 'founder', 'moderator');
 
 /** Limita intentos por IP para frenar ataques de fuerza bruta. */
 export function rateLimiter({ windowMs, max }) {
