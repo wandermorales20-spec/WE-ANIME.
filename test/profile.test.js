@@ -84,6 +84,15 @@ const uploadAvatar = (bytes, session, contentType = 'image/png') =>
   });
 
 test('el registro tradicional con correo y contraseña sigue funcionando', async () => {
+  // La primera cuenta de una instalación nueva administra el panel; el perfil se prueba con una cuenta normal.
+  const first = await jsonPost('/api/auth/register', {
+    email: `admin.inicial.${Date.now()}@we-anime.test`,
+    password,
+    displayName: 'Admin Inicial',
+  });
+  assert.equal(first.status, 201);
+  assert.equal((await first.json()).user.role, 'admin');
+
   const response = await jsonPost('/api/auth/register', {
     email,
     password,

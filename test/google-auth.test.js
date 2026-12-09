@@ -261,18 +261,24 @@ test('una cuenta ajena nunca recibe el rol de propietario aunque su correo se pa
   assert.equal(user.badge, null);
 });
 
-test('un correo sin verificar no obtiene el rol de propietario', async () => {
-  process.env.OWNER_EMAIL = 'sin.verificar@we-anime.test';
-  const { session } = await googleLogin({
+test('un correo sin verificar no puede acceder ni obtiene el rol de propietario', async () => {
+  const { callback, session } = await googleLogin({
     ...identityRef.current,
     sub: 'google-sub-unverified',
-    email: 'sin.verificar@we-anime.test',
+    email: OWNER_EMAIL,
     email_verified: 'false',
   });
-  process.env.OWNER_EMAIL = OWNER_EMAIL;
-  const user = await meOf(session);
-  assert.equal(user.isFounder, false);
-  assert.notEqual(user.role, 'founder');
+  assert.equal(callback.status, 302);
+  assert.match(callback.headers.get('location') ?? '', /google=error/);
+  assert.match(callback.headers.get('location') ?? '', /reason=verification_failed/);
+  assert.equal(session, null, 'no debe crearse sesión para un correo sin verificar');
+
+  const created = db.prepare('SELECT COUNT(*) AS count FROM users WHERE google_sub = ?').get(
+    'google-sub-unverified'
+  ).count;
+  assert.equal(created, 0, 'no debe crearse la cuenta');
+  const founders = db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'founder'").get().count;
+  assert.equal(founders, 1, 'el propietario sigue siendo la única cuenta con ese rol');
 });
 
 test('el panel no puede conceder FOUNDER y protege la cuenta del propietario', async () => {
@@ -322,8 +328,10 @@ test('el panel sí puede nombrar moderadores y queda registrado en la auditoría
       sub: 'google-sub-solo',
       email: 'solo.google@we-anime.test',
       name: 'Solo Google',
+      email_verified: 'true',
     })
   ).session;
+  assert.ok(moderatorSession, 'el moderador debe poder iniciar sesión con Google');
   const reports = await fetch(`${base}/api/admin/reports`, { headers: { Cookie: moderatorSession } });
   assert.equal(reports.status, 200);
 
