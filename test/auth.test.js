@@ -67,7 +67,7 @@ test('el registro crea la cuenta y una sesión con cookie httpOnly', async () =>
   assert.equal(response.status, 201);
   assert.equal(body.user.email, email);
   assert.equal(body.user.displayName, 'Sakura');
-  assert.equal(body.user.role, 'user');
+  assert.equal(body.user.role, 'admin'); // el primer registro de la instalación administra el panel
   assert.ok(!('password' in body.user));
   assert.ok(!('passwordHash' in body.user));
   assert.ok(cookie, 'debe devolver la cookie de sesión');
