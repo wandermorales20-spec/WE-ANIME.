@@ -237,3 +237,46 @@ test('no permite duplicar la URL de un título existente', async () => {
   const body = await response.json();
   assert.equal(body.error, 'slug_taken');
 });
+
+test('solo un administrador elimina cuentas, sin tocar al propietario ni a sí mismo', async () => {
+  const victim = await register(`borrar.${Date.now()}@we-anime.test`, 'Cuenta Temporal');
+  assert.equal(victim.status, 201);
+  const victimId = victim.body.user.id;
+
+  const notAdmin = await call(`/admin/users/${victimId}`, {
+    method: 'DELETE',
+    cookie: victim.cookie,
+  });
+  assert.equal(notAdmin.status, 403);
+
+  const me = await (await call('/auth/me', { cookie: adminCookie })).json();
+  const self = await call(`/admin/users/${me.user.id}`, {
+    method: 'DELETE',
+    cookie: adminCookie,
+  });
+  assert.equal(self.status, 400);
+
+  const owner = await register(`propietario.${Date.now()}@we-anime.test`, 'Propietario');
+  db.prepare("UPDATE users SET role = 'founder' WHERE id = ?").run(owner.body.user.id);
+  const protectedOwner = await call(`/admin/users/${owner.body.user.id}`, {
+    method: 'DELETE',
+    cookie: adminCookie,
+  });
+  assert.equal(protectedOwner.status, 403);
+  db.prepare("UPDATE users SET role = 'user' WHERE id = ?").run(owner.body.user.id);
+
+  const removed = await call(`/admin/users/${victimId}`, {
+    method: 'DELETE',
+    cookie: adminCookie,
+  });
+  assert.equal(removed.status, 200);
+
+  const again = await call(`/admin/users/${victimId}`, {
+    method: 'DELETE',
+    cookie: adminCookie,
+  });
+  assert.equal(again.status, 404);
+
+  const session = await (await call('/auth/me', { cookie: victim.cookie })).json();
+  assert.equal(session.user, null);
+});
