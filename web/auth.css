@@ -134,3 +134,133 @@
     justify-content: flex-end;
   }
 }
+
+/* ---------- Foto, insignia y perfil ---------- */
+
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.user-chip:hover { background: rgba(255, 255, 255, 0.12); }
+
+.user-name { font-weight: 600; }
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  object-fit: cover;
+  background: linear-gradient(135deg, #7c5cff, #ff5c9d);
+  color: #fff;
+  font-weight: 700;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+
+.avatar-sm { width: 1.75rem; height: 1.75rem; font-size: 0.85rem; }
+.avatar-lg { width: 5rem; height: 5rem; font-size: 2rem; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.badge-founder {
+  background: linear-gradient(135deg, #ffd76e, #ff9f43);
+  color: #241a00;
+  box-shadow: 0 0 0 1px rgba(255, 215, 110, 0.5);
+}
+
+.badge-staff { background: rgba(124, 92, 255, 0.22); color: #cdbcff; }
+.badge-muted { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.75); }
+
+.google-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+  background: #fff;
+  color: #1f1f1f;
+  font-weight: 600;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.google-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.google-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: #fff;
+  color: #4285f4;
+  font-weight: 800;
+  border: 1px solid rgba(66, 133, 244, 0.4);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0 0.6rem;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.auth-message.ok { color: #7ee2a8; }
+.auth-message.info { color: rgba(255, 255, 255, 0.72); }
+
+.profile-dialog { max-width: 32rem; }
+.profile-body { display: grid; gap: 0.9rem; }
+.profile-head { display: flex; align-items: center; gap: 1rem; }
+.profile-identity { display: grid; gap: 0.25rem; }
+.profile-name { font-size: 1.15rem; font-weight: 700; margin: 0; }
+.profile-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.profile-photo-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.owner-panel {
+  border: 1px solid rgba(255, 215, 110, 0.45);
+  background: rgba(255, 215, 110, 0.08);
+  border-radius: 0.8rem;
+  padding: 0.85rem 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.owner-panel h3 { margin: 0; font-size: 0.95rem; }
+.profile-body textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+}
