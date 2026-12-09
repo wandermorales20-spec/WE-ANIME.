@@ -7,6 +7,12 @@
 <meta name="description" content="WE ANIME: descubre, organiza y sigue tus series de anime.">
 <title>WE ANIME — Tu universo anime</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WE ANIME">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/auth.css">
 <link rel="stylesheet" href="/player.css">
@@ -26,6 +32,7 @@
     <div class="search-wrap">
       <input id="searchInput" class="search" type="search" placeholder="Buscar anime…" aria-label="Buscar anime" autocomplete="off">
     </div>
+    <button class="btn btn-ghost btn-sm" id="installBtn" type="button" hidden>Instalar app</button>
     <div class="auth-area" id="authArea"></div>
   </div>
 </header>
@@ -97,7 +104,7 @@
 
 <footer class="site-footer">
   <p>WE ANIME · Proyecto en desarrollo · Interfaz en español</p>
-  <p class="muted small">Etapas 1–3: catálogo, cuentas, reproductor y progreso servidos por nuestra propia API (Express + SQLite).</p>
+  <p class="muted small">Etapas 1–5: catálogo, cuentas, reproductor, progreso, panel de administración y app instalable servidos por nuestra propia API (Express + SQLite).</p>
 </footer>
 
 <dialog id="authDialog" class="detail auth-dialog">
@@ -165,5 +172,6 @@
 </dialog>
 
 <script type="module" src="/app.js"></script>
+<script type="module" src="/pwa.js"></script>
 </body>
 </html>

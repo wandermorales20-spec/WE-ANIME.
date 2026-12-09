@@ -562,7 +562,8 @@ async function loadHealth() {
       ['API y base de datos', 'Express + SQLite propios', 'Operativo'],
       ['Cuentas y sesiones', 'Contraseñas cifradas (scrypt) y sesión con cookie httpOnly', 'Operativo'],
       ['Reproductor y progreso', 'Vídeo autorizado y avance guardado por episodio', 'Operativo'],
-      ['Panel de administración', 'Etapa 4', 'Pendiente'],
+      ['Panel de administración', 'Etapa 4', 'Operativo'],
+      ['App instalable en Android', 'Etapa 5', 'Manifest y service worker'],
     ];
     grid.innerHTML = rows
       .map(
