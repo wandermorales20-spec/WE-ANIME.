@@ -129,6 +129,22 @@
           </div>
         </section>
 
+        <section class="admin-card" aria-labelledby="usersTitle">
+          <h2 id="usersTitle">Usuarios y roles</h2>
+          <p class="admin-hint">
+            Los roles se guardan en el servidor y quedan registrados en la auditoría. La cuenta
+            FOUNDER / OWNER no se puede modificar desde aquí.
+          </p>
+          <div id="userList" class="admin-list admin-list-tight"></div>
+          <p id="userMessage" class="admin-message" hidden></p>
+        </section>
+
+        <section class="admin-card" aria-labelledby="auditTitle">
+          <h2 id="auditTitle">Auditoría</h2>
+          <p class="admin-hint">Últimos accesos, registros y cambios de rol.</p>
+          <div id="auditList" class="admin-list admin-list-tight"></div>
+        </section>
+
         <section class="admin-card" aria-labelledby="reportsTitle">
           <h2 id="reportsTitle">Reportes de soporte</h2>
           <div id="reportList" class="admin-list admin-list-tight"></div>
