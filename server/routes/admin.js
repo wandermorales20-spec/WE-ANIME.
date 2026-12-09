@@ -3,12 +3,22 @@ import {
   sessionMiddleware,
   requireUser,
   requireAdmin,
+  requireStaff,
   sameOriginGuard,
 } from '../auth.js';
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const STATUSES = new Set(['draft', 'published', 'hidden']);
 const REPORT_STATUSES = new Set(['open', 'in_review', 'closed']);
+// El rol 'founder' nunca se asigna desde el panel: solo el servidor lo concede al propietario verificado.
+const MANAGEABLE_ROLES = new Set(['user', 'moderator', 'admin']);
+
+const USER_SELECT = `
+  SELECT id, email, display_name AS displayName, role, bio, avatar_url AS avatarUrl,
+         provider, email_verified AS emailVerified, founder_pending AS founderPending,
+         created_at AS createdAt, updated_at AS updatedAt, (password_hash <> '') AS hasPassword
+    FROM users
+`;
 
 const slugify = (value) =>
   String(value)
@@ -36,6 +46,49 @@ function fail(res, status, error, message) {
 export default function adminRouter(db) {
   const router = Router();
   const session = sessionMiddleware(db);
+
+  const serializeAdminUser = (row) => ({
+    id: row.id,
+    email: row.email,
+    displayName: row.displayName,
+    role: row.role,
+    bio: row.bio ?? '',
+    avatarUrl: row.avatarUrl ?? null,
+    provider: row.provider ?? 'password',
+    emailVerified: row.emailVerified === 1,
+    founderPending: row.founderPending === 1,
+    hasPassword: Boolean(row.hasPassword),
+    badge: row.role === 'founder' ? 'FOUNDER / CEO' : null,
+    createdAt: row.createdAt,
+  });
+
+  // Moderación de reportes: accesible a administradores, propietario y moderadores.
+  // Se registra antes del guard de administración para que los moderadores puedan usarla.
+  router.get('/admin/reports', session, requireUser, requireStaff, sameOriginGuard(), (req, res) => {
+    const rows = db
+      .prepare(
+        `SELECT r.id, r.anime_slug AS animeSlug, r.episode_number AS episodeNumber, r.device,
+                r.message, r.status, r.created_at AS createdAt, u.email AS userEmail
+           FROM support_reports r
+           LEFT JOIN users u ON u.id = r.user_id
+          ORDER BY r.created_at DESC
+          LIMIT 100`
+      )
+      .all();
+    res.json({ items: rows });
+  });
+
+  router.patch('/admin/reports/:id', session, requireUser, requireStaff, sameOriginGuard(), (req, res) => {
+    const status = String(req.body?.status ?? '');
+    if (!REPORT_STATUSES.has(status)) {
+      return fail(res, 400, 'invalid_status', 'Estado de reporte no válido.');
+    }
+    const info = db
+      .prepare('UPDATE support_reports SET status = ? WHERE id = ?')
+      .run(status, toInt(req.params.id));
+    if (!info.changes) return fail(res, 404, 'not_found', 'Ese reporte no existe.');
+    res.json({ ok: true });
+  });
 
   router.use('/admin', session, requireUser, requireAdmin, sameOriginGuard());
 
@@ -81,10 +134,69 @@ export default function adminRouter(db) {
       episodesWithVideo: one('SELECT COUNT(*) AS count FROM episodes WHERE video_url IS NOT NULL'),
       users: one('SELECT COUNT(*) AS count FROM users'),
       admins: one("SELECT COUNT(*) AS count FROM users WHERE role = 'admin'"),
+      moderators: one("SELECT COUNT(*) AS count FROM users WHERE role = 'moderator'"),
+      founders: one("SELECT COUNT(*) AS count FROM users WHERE role = 'founder'"),
       favorites: one('SELECT COUNT(*) AS count FROM favorites'),
       progress: one('SELECT COUNT(*) AS count FROM watch_progress'),
       openReports: one("SELECT COUNT(*) AS count FROM support_reports WHERE status <> 'closed'"),
     });
+  });
+
+  // Administración de usuarios y moderadores. El propietario se gestiona solo en el servidor.
+  router.get('/admin/users', (req, res) => {
+    const rows = db
+      .prepare(
+        `${USER_SELECT}
+          ORDER BY CASE role WHEN 'founder' THEN 0 WHEN 'admin' THEN 1 WHEN 'moderator' THEN 2 ELSE 3 END,
+                   display_name COLLATE NOCASE`
+      )
+      .all();
+    res.json({ items: rows.map(serializeAdminUser), roles: ['user', 'moderator', 'admin', 'founder'] });
+  });
+
+  router.patch('/admin/users/:id', (req, res) => {
+    const id = toInt(req.params.id);
+    const role = String(req.body?.role ?? '').trim();
+    const target = db.prepare('SELECT id, role FROM users WHERE id = ?').get(id);
+    if (!target) return fail(res, 404, 'not_found', 'Ese usuario no existe.');
+    if (role === 'founder') {
+      return fail(
+        res,
+        403,
+        'forbidden_role',
+        'El rol FOUNDER/OWNER solo lo concede el servidor al propietario verificado.'
+      );
+    }
+    if (!MANAGEABLE_ROLES.has(role)) return fail(res, 400, 'invalid_role', 'Rol no válido.');
+    if (target.role === 'founder') {
+      return fail(res, 403, 'forbidden', 'La cuenta del propietario no se puede modificar.');
+    }
+    const info = db
+      .prepare(
+        "UPDATE users SET role = ?, updated_at = datetime('now') WHERE id = ? AND role <> 'founder'"
+      )
+      .run(role, id);
+    if (!info.changes) return fail(res, 403, 'forbidden', 'La cuenta del propietario no se puede modificar.');
+    db.prepare('INSERT INTO auth_events (user_id, action, detail, ip) VALUES (?, ?, ?, ?)').run(
+      id,
+      'role_changed',
+      `por admin #${req.user.id}: ${target.role} -> ${role}`,
+      req.ip ?? null
+    );
+    res.json({ user: serializeAdminUser(db.prepare(`${USER_SELECT} WHERE id = ?`).get(id)) });
+  });
+
+  router.get('/admin/audit', (req, res) => {
+    const rows = db
+      .prepare(
+        `SELECT e.id, e.action, e.detail, e.created_at AS createdAt, u.email AS userEmail
+           FROM auth_events e
+           LEFT JOIN users u ON u.id = e.user_id
+          ORDER BY e.id DESC
+          LIMIT 100`
+      )
+      .all();
+    res.json({ items: rows });
   });
 
   router.get('/admin/animes', (req, res) => {
@@ -402,32 +514,6 @@ export default function adminRouter(db) {
   router.delete('/admin/episodes/:id', (req, res) => {
     const info = db.prepare('DELETE FROM episodes WHERE id = ?').run(toInt(req.params.id));
     if (!info.changes) return fail(res, 404, 'not_found', 'Ese episodio no existe.');
-    res.json({ ok: true });
-  });
-
-  router.get('/admin/reports', (req, res) => {
-    const rows = db
-      .prepare(
-        `SELECT r.id, r.anime_slug AS animeSlug, r.episode_number AS episodeNumber, r.device,
-                r.message, r.status, r.created_at AS createdAt, u.email AS userEmail
-           FROM support_reports r
-           LEFT JOIN users u ON u.id = r.user_id
-          ORDER BY r.created_at DESC
-          LIMIT 100`
-      )
-      .all();
-    res.json({ items: rows });
-  });
-
-  router.patch('/admin/reports/:id', (req, res) => {
-    const status = String(req.body?.status ?? '');
-    if (!REPORT_STATUSES.has(status)) {
-      return fail(res, 400, 'invalid_status', 'Estado de reporte no válido.');
-    }
-    const info = db
-      .prepare('UPDATE support_reports SET status = ? WHERE id = ?')
-      .run(status, toInt(req.params.id));
-    if (!info.changes) return fail(res, 404, 'not_found', 'Ese reporte no existe.');
     res.json({ ok: true });
   });
 
