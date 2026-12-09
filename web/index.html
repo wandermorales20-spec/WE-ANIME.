@@ -8,6 +8,7 @@
 <title>WE ANIME — Tu universo anime</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/auth.css">
 </head>
 <body>
 <a class="skip-link" href="#catalogo">Saltar al catálogo</a>
@@ -24,6 +25,7 @@
     <div class="search-wrap">
       <input id="searchInput" class="search" type="search" placeholder="Buscar anime…" aria-label="Buscar anime" autocomplete="off">
     </div>
+    <div class="auth-area" id="authArea"></div>
   </div>
 </header>
 
@@ -69,7 +71,7 @@
       <h2>Continuar viendo</h2>
       <span class="tag">Requiere cuenta y reproductor</span>
     </div>
-    <p class="empty">Todavía no hay progreso guardado. El avance se sincronizará entre tu móvil y tu computadora cuando crees tu cuenta (Etapa 2) y exista el reproductor (Etapa 3).</p>
+    <p class="empty">Tu cuenta ya guarda la lista y la sesión en el servidor. El progreso por episodio y el reproductor llegan en la Etapa 3, y se sincronizarán entre tu móvil y tu computadora.</p>
   </section>
 
   <section class="section" id="mi-lista">
@@ -93,8 +95,39 @@
 
 <footer class="site-footer">
   <p>WE ANIME · Proyecto en desarrollo · Interfaz en español</p>
-  <p class="muted small">Etapa 1: catálogo servido por API propia con base de datos SQLite.</p>
+  <p class="muted small">Etapas 1 y 2: catálogo y cuentas servidos por nuestra propia API (Express + SQLite).</p>
 </footer>
+
+<dialog id="authDialog" class="detail auth-dialog">
+  <div class="auth-body">
+    <p class="eyebrow">Tu cuenta</p>
+    <h2 id="authTitle">Entrar en WE ANIME</h2>
+    <div class="auth-tabs" role="tablist" aria-label="Acceso o registro">
+      <button class="auth-tab active" id="authLoginTab" type="button" role="tab" aria-selected="true">Entrar</button>
+      <button class="auth-tab" id="authRegisterTab" type="button" role="tab" aria-selected="false">Crear cuenta</button>
+    </div>
+    <form id="authForm" novalidate>
+      <label class="field" id="displayNameField" hidden>
+        <span>Nombre visible</span>
+        <input id="authName" name="name" type="text" autocomplete="nickname" maxlength="40" placeholder="Cómo te llamas en WE ANIME">
+      </label>
+      <label class="field">
+        <span>Correo electrónico</span>
+        <input id="authEmail" name="email" type="email" autocomplete="email" required placeholder="tu@correo.com">
+      </label>
+      <label class="field">
+        <span>Contraseña</span>
+        <input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Mínimo 8 caracteres">
+      </label>
+      <p class="auth-message" id="authMessage" role="status" hidden></p>
+      <div class="auth-actions">
+        <button class="btn btn-primary" id="authSubmit" type="submit">Entrar</button>
+        <button class="btn btn-ghost" id="authCancelBtn" type="button">Cancelar</button>
+      </div>
+      <p class="muted small">Tu contraseña se guarda cifrada con scrypt y la sesión usa una cookie httpOnly de 30 días.</p>
+    </form>
+  </div>
+</dialog>
 
 <dialog id="detailDialog" class="detail">
   <div class="detail-head">

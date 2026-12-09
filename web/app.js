@@ -12,6 +12,9 @@ const state = {
   featured: null,
   detail: null,
   loading: false,
+  user: null,
+  favorites: {},
+  authMode: 'login',
 };
 
 const el = (id) => document.getElementById(id);
@@ -43,9 +46,125 @@ async function apiFetch(path) {
   return response.json();
 }
 
-/* ---------- Favoritos (local, hasta que existan las cuentas) ---------- */
+/* ---------- Cuenta y sesión ---------- */
 
-function readFavorites() {
+async function apiSend(path, method, body) {
+  const response = await fetch(`${API}${path}`, {
+    method,
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  let data = {};
+  try {
+    data = await response.json();
+  } catch {
+    /* respuesta sin JSON */
+  }
+  if (!response.ok) throw new Error(data?.message || `Error ${response.status}`);
+  return data;
+}
+
+function setAuthMessage(text, kind = 'info') {
+  const box = el('authMessage');
+  if (!box) return;
+  box.textContent = text || '';
+  box.className = `auth-message${text ? ` ${kind}` : ''}`;
+  box.hidden = !text;
+}
+
+function renderAuth() {
+  const area = el('authArea');
+  if (!area) return;
+  if (state.user) {
+    area.innerHTML = `
+      <span class="user-chip" title="${escapeHtml(state.user.email)}">${escapeHtml(state.user.displayName)}</span>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Salir</button>`;
+    el('logoutBtn').addEventListener('click', logout);
+  } else {
+    area.innerHTML =
+      '<button class="btn btn-primary btn-sm" id="openAuthBtn" type="button">Entrar</button>';
+    el('openAuthBtn').addEventListener('click', () => openAuth('login'));
+  }
+}
+
+function setAuthMode(mode) {
+  state.authMode = mode;
+  const isLogin = mode === 'login';
+  el('authTitle').textContent = isLogin ? 'Entrar en WE ANIME' : 'Crear tu cuenta';
+  el('authSubmit').textContent = isLogin ? 'Entrar' : 'Crear cuenta';
+  el('authLoginTab').classList.toggle('active', isLogin);
+  el('authRegisterTab').classList.toggle('active', !isLogin);
+  el('authLoginTab').setAttribute('aria-selected', String(isLogin));
+  el('authRegisterTab').setAttribute('aria-selected', String(!isLogin));
+  el('displayNameField').hidden = isLogin;
+  el('authPassword').setAttribute('autocomplete', isLogin ? 'current-password' : 'new-password');
+  setAuthMessage('');
+}
+
+function openAuth(mode = 'login') {
+  const dialog = el('authDialog');
+  setAuthMode(mode);
+  if (!dialog.open) dialog.showModal();
+  el('authEmail').focus();
+}
+
+async function submitAuth(event) {
+  event.preventDefault();
+  const isLogin = state.authMode === 'login';
+  const email = el('authEmail').value.trim();
+  const password = el('authPassword').value;
+  const displayName = el('authName').value.trim();
+  const submit = el('authSubmit');
+
+  if (!email || password.length < 8) {
+    setAuthMessage('Escribe tu correo y una contraseña de al menos 8 caracteres.', 'error');
+    return;
+  }
+
+  submit.disabled = true;
+  setAuthMessage(isLogin ? 'Entrando…' : 'Creando tu cuenta…');
+  try {
+    await apiSend(
+      `/auth/${isLogin ? 'login' : 'register'}`,
+      'POST',
+      isLogin ? { email, password } : { email, password, displayName }
+    );
+    await mergeLocalFavorites();
+    await loadSession();
+    el('authForm').reset();
+    el('authDialog').close();
+  } catch (error) {
+    setAuthMessage(error.message, 'error');
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function mergeLocalFavorites() {
+  const slugs = Object.keys(readLocalFavorites());
+  if (!slugs.length) return;
+  try {
+    await apiSend('/me/favorites/sync', 'POST', { slugs });
+  } catch {
+    /* si falla, los favoritos locales siguen en el navegador */
+  }
+}
+
+async function logout() {
+  try {
+    await apiSend('/auth/logout', 'POST');
+  } catch {
+    /* la sesión local se limpia igualmente */
+  }
+  state.user = null;
+  renderAuth();
+  await loadFavorites();
+}
+
+/* ---------- Favoritos (servidor si hay sesión, si no este navegador) ---------- */
+
+function readLocalFavorites() {
   try {
     const raw = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '{}');
     return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -54,7 +173,7 @@ function readFavorites() {
   }
 }
 
-function writeFavorites(favorites) {
+function cacheFavorites(favorites) {
   try {
     localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
   } catch {
@@ -62,24 +181,52 @@ function writeFavorites(favorites) {
   }
 }
 
-function toggleFavorite(item) {
-  const favorites = readFavorites();
-  if (favorites[item.slug]) {
-    delete favorites[item.slug];
-  } else {
-    favorites[item.slug] = {
-      slug: item.slug,
-      title: item.title,
-      year: item.year,
-      genres: item.genres,
-      poster: item.poster,
-      seasonCount: item.seasonCount,
-      episodeCount: item.episodeCount,
-    };
+async function loadSession() {
+  try {
+    const data = await apiFetch('/auth/me');
+    state.user = data.user;
+  } catch {
+    state.user = null;
   }
-  writeFavorites(favorites);
+  renderAuth();
+  await loadFavorites();
+}
+
+async function loadFavorites() {
+  if (state.user) {
+    try {
+      const { items } = await apiFetch('/me/favorites');
+      state.favorites = Object.fromEntries(items.map((item) => [item.slug, item]));
+      cacheFavorites(state.favorites);
+    } catch {
+      state.favorites = readLocalFavorites();
+    }
+  } else {
+    state.favorites = readLocalFavorites();
+  }
   renderFavorites();
   updateFavoriteButton();
+}
+
+async function toggleFavorite(item) {
+  const saved = Boolean(state.favorites[item.slug]);
+  if (saved) delete state.favorites[item.slug];
+  else state.favorites[item.slug] = item;
+  cacheFavorites(state.favorites);
+  renderFavorites();
+  updateFavoriteButton();
+
+  if (!state.user) return;
+  try {
+    await apiSend(`/me/favorites/${encodeURIComponent(item.slug)}`, saved ? 'DELETE' : 'PUT');
+  } catch (error) {
+    if (saved) state.favorites[item.slug] = item;
+    else delete state.favorites[item.slug];
+    cacheFavorites(state.favorites);
+    renderFavorites();
+    updateFavoriteButton();
+    el('favoritesTag').textContent = `No se pudo sincronizar: ${error.message}`;
+  }
 }
 
 /* ---------- Presentación ---------- */
@@ -218,7 +365,7 @@ async function loadHealth() {
       ['Catálogo', `${health.catalog.animes} títulos publicados`, 'Operativo'],
       ['Temporadas y episodios', `${health.catalog.seasons} temporadas · ${health.catalog.episodes} episodios`, 'Operativo'],
       ['API y base de datos', 'Express + SQLite propios', 'Operativo'],
-      ['Cuentas y sesiones', 'Etapa 2', 'Pendiente'],
+      ['Cuentas y sesiones', 'Contraseñas cifradas (scrypt) y sesión con cookie httpOnly', 'Operativo'],
       ['Reproductor y progreso', 'Etapa 3', 'Pendiente'],
       ['Panel de administración', 'Etapa 4', 'Pendiente'],
     ];
@@ -241,13 +388,15 @@ async function loadHealth() {
 /* ---------- Mi lista ---------- */
 
 function renderFavorites() {
-  const favorites = Object.values(readFavorites());
+  const favorites = Object.values(state.favorites);
   const grid = el('favoritesGrid');
   grid.innerHTML = favorites.map(cardMarkup).join('');
   el('favoritesEmpty').hidden = favorites.length > 0;
-  el('favoritesTag').textContent = favorites.length
-    ? `${favorites.length} ${favorites.length === 1 ? 'título' : 'títulos'} en este navegador`
-    : 'Guardada en este navegador';
+  el('favoritesTag').textContent = state.user
+    ? `${favorites.length} ${favorites.length === 1 ? 'título' : 'títulos'} en tu cuenta`
+    : favorites.length
+      ? `${favorites.length} ${favorites.length === 1 ? 'título' : 'títulos'} en este navegador`
+      : 'Guardada en este navegador';
 }
 
 /* ---------- Ficha ---------- */
@@ -255,7 +404,7 @@ function renderFavorites() {
 function updateFavoriteButton() {
   const button = el('favoriteBtn');
   if (!state.detail) return;
-  const saved = Boolean(readFavorites()[state.detail.anime.slug]);
+  const saved = Boolean(state.favorites[state.detail.anime.slug]);
   button.textContent = saved ? 'Quitar de mi lista' : 'Añadir a mi lista';
 }
 
@@ -398,11 +547,19 @@ function bindEvents() {
   el('detailDialog').addEventListener('click', (event) => {
     if (event.target === el('detailDialog')) closeDetail();
   });
+
+  el('authLoginTab').addEventListener('click', () => setAuthMode('login'));
+  el('authRegisterTab').addEventListener('click', () => setAuthMode('register'));
+  el('authForm').addEventListener('submit', submitAuth);
+  el('authCancelBtn').addEventListener('click', () => el('authDialog').close());
+  el('authDialog').addEventListener('click', (event) => {
+    if (event.target === el('authDialog')) el('authDialog').close();
+  });
 }
 
 function init() {
   bindEvents();
-  renderFavorites();
+  loadSession();
   loadGenres();
   loadFeatured();
   loadHealth();
