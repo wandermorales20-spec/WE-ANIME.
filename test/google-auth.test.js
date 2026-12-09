@@ -22,6 +22,7 @@ const identityRef = {
     sub: 'google-sub-1',
     email: 'fan.google@we-anime.test',
     email_verified: 'true',
+    iss: 'https://accounts.google.com',
     name: 'Fan Google',
     picture: 'https://lh3.googleusercontent.com/a/fan.png',
     aud: CLIENT_ID,
@@ -141,7 +142,10 @@ test('el inicio de sesión con Google redirige con state y sin secretos en la UR
   assert.match(location, /client_id=test-client-id/);
   assert.match(location, /response_type=code/);
   assert.match(location, /scope=[^&]*email/);
-  assert.ok(location.includes('/api/auth/google/callback'), 'la redirección debe volver al servidor');
+  assert.ok(
+    decodeURIComponent(location).includes('/api/auth/google/callback'),
+    'la redirección debe volver al servidor'
+  );
   assert.ok(!location.includes('secreto-solo-del-servidor'), 'el secreto nunca viaja al navegador');
 
   const state = new URL(location).searchParams.get('state');
@@ -279,8 +283,11 @@ test('el panel no puede conceder FOUNDER y protege la cuenta del propietario', a
     displayName: 'Admin Pruebas',
   });
   adminCookie = sessionCookieOf(register);
+  const registered = await meOf(adminCookie);
+  // El rol de administración se concede en el servidor, nunca desde el navegador.
+  db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(registered.id);
   const admin = await meOf(adminCookie);
-  assert.equal(admin.role, 'admin', 'la primera cuenta administra la instalación');
+  assert.equal(admin.role, 'admin');
 
   const ownerRow = db.prepare('SELECT id FROM users WHERE role = ?').get('founder');
   const victim = db.prepare('SELECT id FROM users WHERE email = ?').get('solo.google@we-anime.test');
@@ -308,9 +315,23 @@ test('el panel sí puede nombrar moderadores y queda registrado en la auditoría
   const events = (await audit.json()).items;
   assert.ok(events.some((event) => event.action === 'role_changed'));
 
-  // Un moderador no administra animes ni usuarios.
-  const moderator = await meOf(adminCookie);
-  assert.equal(moderator.role, 'admin');
+  // El moderador moderación de reportes, pero no administra usuarios ni animes.
+  const moderatorSession = (
+    await googleLogin({
+      ...identityRef.current,
+      sub: 'google-sub-solo',
+      email: 'solo.google@we-anime.test',
+      name: 'Solo Google',
+    })
+  ).session;
+  const reports = await fetch(`${base}/api/admin/reports`, { headers: { Cookie: moderatorSession } });
+  assert.equal(reports.status, 200);
+
+  const users = await fetch(`${base}/api/admin/users`, { headers: { Cookie: moderatorSession } });
+  assert.equal(users.status, 403);
+
+  const animes = await fetch(`${base}/api/admin/animes`, { headers: { Cookie: moderatorSession } });
+  assert.equal(animes.status, 403);
 });
 
 test('el cierre de sesión invalida la cookie del servidor', async () => {
