@@ -11,9 +11,10 @@ before(async () => {
   db = openDatabase(':memory:');
   const app = createApp(db);
   await new Promise((resolve) => {
-    server = app.listen(0, '127.0.0.1', resolve);
+    // listen(0) escucha en todas las interfaces con un puerto libre.
+    server = app.listen(0, resolve);
   });
-  base = `http://127.0.0.1:${server.address().port}`;
+  base = `http://localhost:${server.address().port}`;
 });
 
 after(() => {
