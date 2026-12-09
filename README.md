@@ -2,6 +2,13 @@
 
 Proyecto de una plataforma de catálogo de anime en español, con diseño oscuro futurista en negro, azul y violeta. La prioridad es construir y probar la web antes de convertirla en una APK para Android.
 
+## Publicación
+
+- Web de producción: https://we-anime.pages.dev/
+- Alojamiento: Cloudflare Pages.
+- Repositorio: https://github.com/wandermorales20-spec/WE-ANIME.
+- Rama de producción: `main`.
+
 ## Estado actual
 
 La primera versión ampliada está en `index.html` y no necesita instalar librerías ni ejecutar un proceso de compilación.
@@ -36,7 +43,3 @@ Estas funciones están planificadas, pero no deben considerarse operativas hasta
 ## Probar
 
 Abre `index.html` en un navegador moderno. Para publicar la web, configura un alojamiento estático que sirva el contenido de este repositorio. La APK se preparará más adelante, una vez publicada y probada la web.
-
-## Repositorio
-
-https://github.com/wandermorales20-spec/WE-ANIME.
