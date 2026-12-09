@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b16">
+<meta name="description" content="WE ANIME: descubre, organiza y sigue tus series de anime.">
+<title>WE ANIME — Tu universo anime</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#catalogo">Saltar al catálogo</a>
+
+<header class="site-header">
+  <div class="nav-wrap">
+    <a class="brand" href="#inicio">WE <span>ANIME</span></a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="#catalogo">Catálogo</a>
+      <a href="#continuar">Continuar</a>
+      <a href="#mi-lista">Mi lista</a>
+      <a href="#proyecto">Proyecto</a>
+    </nav>
+    <div class="search-wrap">
+      <input id="searchInput" class="search" type="search" placeholder="Buscar anime…" aria-label="Buscar anime" autocomplete="off">
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="inicio">
+    <div class="hero-body">
+      <p class="eyebrow">Tu universo anime</p>
+      <h1 id="heroTitle">Historias que te llevan a otro mundo.</h1>
+      <p class="hero-text" id="heroText">Descubre series, explora sus fichas por temporadas y episodios, y organiza los títulos que quieres seguir. El catálogo ya se sirve desde nuestra propia base de datos.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#catalogo">Explorar catálogo</a>
+        <button class="btn btn-ghost" id="heroDetailBtn" type="button" hidden>Ver ficha destacada</button>
+      </div>
+      <p class="hero-meta" id="heroMeta"></p>
+    </div>
+  </section>
+
+  <section class="section" id="catalogo">
+    <div class="section-head">
+      <div>
+        <h2>Catálogo</h2>
+        <p class="muted small" id="catalogCount">Cargando catálogo…</p>
+      </div>
+      <label class="sort-wrap">
+        <span class="muted small">Orden</span>
+        <select id="sortSelect">
+          <option value="title">A–Z</option>
+          <option value="year_desc">Más recientes</option>
+          <option value="year_asc">Más antiguos</option>
+        </select>
+      </label>
+    </div>
+    <div class="chips" id="genreChips" role="group" aria-label="Filtrar por género"></div>
+    <div class="grid" id="catalogGrid" aria-live="polite" aria-busy="true"></div>
+    <p class="empty" id="catalogEmpty" hidden>No encontramos títulos con esos filtros.</p>
+    <div class="load-more-wrap">
+      <button class="btn btn-ghost" id="loadMoreBtn" type="button" hidden>Cargar más títulos</button>
+    </div>
+  </section>
+
+  <section class="section" id="continuar">
+    <div class="section-head">
+      <h2>Continuar viendo</h2>
+      <span class="tag">Requiere cuenta y reproductor</span>
+    </div>
+    <p class="empty">Todavía no hay progreso guardado. El avance se sincronizará entre tu móvil y tu computadora cuando crees tu cuenta (Etapa 2) y exista el reproductor (Etapa 3).</p>
+  </section>
+
+  <section class="section" id="mi-lista">
+    <div class="section-head">
+      <h2>Mi lista</h2>
+      <span class="tag" id="favoritesTag">Guardada en este navegador</span>
+    </div>
+    <div class="grid" id="favoritesGrid"></div>
+    <p class="empty" id="favoritesEmpty">Aún no has guardado títulos. Abre una ficha y pulsa «Añadir a mi lista».</p>
+  </section>
+
+  <section class="section" id="proyecto">
+    <div class="section-head">
+      <h2>Estado del proyecto</h2>
+      <span class="tag" id="apiStatus">Comprobando API…</span>
+    </div>
+    <div class="status-grid" id="statusGrid"></div>
+    <p class="notice"><strong>Contenido:</strong> WE ANIME solo publicará vídeos, imágenes y materiales cuya distribución esté autorizada. Las fichas actuales incluyen datos y sinopsis del catálogo inicial; los episodios se cargarán desde el panel de administración cuando exista material autorizado.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>WE ANIME · Proyecto en desarrollo · Interfaz en español</p>
+  <p class="muted small">Etapa 1: catálogo servido por API propia con base de datos SQLite.</p>
+</footer>
+
+<dialog id="detailDialog" class="detail">
+  <div class="detail-head">
+    <div id="detailPoster" class="detail-poster"></div>
+    <div class="detail-head-info">
+      <p class="eyebrow">Ficha del anime</p>
+      <h2 id="detailTitle"></h2>
+      <p class="muted" id="detailMeta"></p>
+      <div class="detail-actions">
+        <button class="btn btn-primary" id="favoriteBtn" type="button">Añadir a mi lista</button>
+        <button class="btn btn-ghost" id="closeDialogBtn" type="button">Cerrar</button>
+      </div>
+    </div>
+  </div>
+  <p id="detailSynopsis" class="detail-synopsis"></p>
+  <div id="detailSeasons" class="seasons"></div>
+</dialog>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>
