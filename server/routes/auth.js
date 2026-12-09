@@ -205,6 +205,19 @@ export default function authRouter(db, options = {}) {
     return userId;
   }
 
+  /**
+   * Marca como candidato a FOUNDER al correo autorizado cuando el servidor tiene una clave
+   * de activación configurada. No concede el rol: la insignia se activa en /owner/activate
+   * con la clave secreta del servidor.
+   */
+  function markOwnerPending(userId, email) {
+    const config = googleConfig();
+    if (!config.setupKey || email !== config.ownerEmail) return;
+    db.prepare(
+      "UPDATE users SET founder_pending = 1, updated_at = datetime('now') WHERE id = ? AND role <> 'founder'"
+    ).run(userId);
+  }
+
   /** Alta, vinculación o inicio de sesión a partir de la identidad de Google. */
   function upsertGoogleUser(identity, config) {
     const bySub = db.prepare('SELECT * FROM users WHERE google_sub = ?').get(identity.sub);
@@ -339,16 +352,17 @@ export default function authRouter(db, options = {}) {
       return;
     }
 
-    // El primer usuario registrado administra la instalación; los demás son usuarios normales.
-    const userCount = Number(db.prepare('SELECT COUNT(*) AS count FROM users').get().count) || 0;
-    const role = userCount === 0 ? 'admin' : 'user';
+    // El registro público SIEMPRE crea cuentas normales: el rol no depende de ser el primero
+    // ni de ningún dato enviado por el navegador. Solo el propietario autorizado puede obtener
+    // FOUNDER/CEO, y únicamente desde el servidor (ver /owner/activate).
     const info = db
       .prepare(
         `INSERT INTO users (email, display_name, password_hash, role, provider)
-         VALUES (?, ?, ?, ?, 'password')`
+         VALUES (?, ?, ?, 'user', 'password')`
       )
-      .run(email, displayName, hashPassword(password), role);
+      .run(email, displayName, hashPassword(password));
     const userId = Number(info.lastInsertRowid);
+    markOwnerPending(userId, email);
     setSessionCookie(req, res, createSession(db, userId));
     audit({ userId, action: 'password_registered', detail: email, ip: req.ip });
     res.status(201).json({ user: publicUser(selectUser(userId)) });
@@ -384,6 +398,7 @@ export default function authRouter(db, options = {}) {
       return;
     }
 
+    markOwnerPending(row.id, row.email);
     setSessionCookie(req, res, createSession(db, row.id));
     audit({ userId: row.id, action: 'login', detail: 'password', ip: req.ip });
     res.json({ user: publicUser(selectUser(row.id)) });
@@ -521,7 +536,10 @@ export default function authRouter(db, options = {}) {
       });
       return;
     }
-    if (!req.user.emailVerified || req.user.email !== config.ownerEmail) {
+    // La autorización se basa en el correo configurado en el servidor y en la clave secreta:
+    // nunca en datos que el navegador pueda enviar. Una cuenta con contraseña también puede
+    // activar la insignia, porque la clave de activación demuestra autorización del servidor.
+    if (req.user.email !== config.ownerEmail) {
       audit({
         userId: req.user.id,
         action: 'founder_activation_denied',
