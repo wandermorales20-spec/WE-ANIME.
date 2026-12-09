@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel de administración — WE ANIME</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/admin.css" />
+  </head>
+  <body class="admin-body">
+    <a class="skip-link" href="#adminMain">Saltar al panel</a>
+    <header class="site-header admin-header">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <span class="brand-text">WE ANIME<span class="brand-sub">Panel</span></span>
+      </a>
+      <nav class="admin-nav" aria-label="Navegación del panel">
+        <a class="btn btn-ghost btn-sm" href="/">Ver el sitio</a>
+        <span id="adminUser" class="user-chip">—</span>
+      </nav>
+    </header>
+
+    <main id="adminMain" class="admin-main">
+      <h1 class="admin-title">Panel de administración</h1>
+      <p class="admin-lead">
+        Gestiona el catálogo real: títulos, temporadas, episodios, vídeo autorizado y reportes.
+        Todos los cambios se guardan en la base de datos del servidor.
+      </p>
+
+      <section id="adminGuard" class="admin-card" hidden>
+        <h2 id="guardTitle">Comprobando permisos…</h2>
+        <p id="guardText"></p>
+      </section>
+
+      <div id="adminContent" hidden>
+        <section class="admin-card" aria-labelledby="summaryTitle">
+          <h2 id="summaryTitle">Estado del sistema</h2>
+          <div id="adminSummary" class="admin-summary"></div>
+        </section>
+
+        <section class="admin-card" aria-labelledby="newTitleHeading">
+          <h2 id="newTitleHeading">Nuevo título</h2>
+          <form id="animeForm" class="admin-form" novalidate>
+            <label class="field">
+              <span>Título *</span>
+              <input id="animeTitle" name="title" type="text" maxlength="160" required />
+            </label>
+            <label class="field">
+              <span>Año</span>
+              <input id="animeYear" name="year" type="number" min="1950" max="2100" inputmode="numeric" />
+            </label>
+            <label class="field">
+              <span>Tipo</span>
+              <select id="animeType" name="type">
+                <option>TV</option>
+                <option>Película</option>
+                <option>OVA</option>
+                <option>ONA</option>
+                <option>Especial</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Estado</span>
+              <select id="animeStatus" name="status">
+                <option value="draft">Borrador</option>
+                <option value="published">Publicado</option>
+                <option value="hidden">Oculto</option>
+              </select>
+            </label>
+            <label class="field field-wide">
+              <span>Géneros (separados por coma)</span>
+              <input id="animeGenres" name="genres" type="text" placeholder="Acción, Aventura" />
+            </label>
+            <label class="field field-wide">
+              <span>Sinopsis</span>
+              <textarea id="animeSynopsis" name="synopsis" rows="3" maxlength="4000"></textarea>
+            </label>
+            <div class="field field-wide">
+              <button class="btn btn-primary" id="animeSubmit" type="submit">Guardar título</button>
+              <p id="animeMessage" class="admin-message" hidden></p>
+            </div>
+          </form>
+        </section>
+
+        <section class="admin-card" aria-labelledby="listTitle">
+          <h2 id="listTitle">Catálogo (<span id="animeCount">0</span>)</h2>
+          <div id="animeList" class="admin-list"></div>
+        </section>
+
+        <section class="admin-card" aria-labelledby="episodesTitle">
+          <h2 id="episodesTitle">Episodios <span id="episodeAnimeLabel" class="admin-sub"></span></h2>
+          <p id="episodesHint" class="admin-hint">
+            Elige «Episodios» en un título del catálogo para gestionar sus temporadas y vídeos.
+          </p>
+          <div id="episodePanel" hidden>
+            <div class="admin-inline">
+              <button class="btn btn-ghost btn-sm" id="newSeasonBtn" type="button">Añadir temporada</button>
+              <span id="seasonInfo" class="admin-hint"></span>
+            </div>
+            <div id="episodeList" class="admin-list admin-list-tight"></div>
+            <form id="episodeForm" class="admin-form" novalidate>
+              <label class="field">
+                <span>Temporada</span>
+                <select id="epSeason"></select>
+              </label>
+              <label class="field">
+                <span>Número</span>
+                <input id="epNumber" type="number" min="1" max="5000" inputmode="numeric" />
+              </label>
+              <label class="field">
+                <span>Título</span>
+                <input id="epTitle" type="text" maxlength="160" />
+              </label>
+              <label class="field">
+                <span>Duración (seg)</span>
+                <input id="epDuration" type="number" min="30" max="40000" inputmode="numeric" />
+              </label>
+              <label class="field field-wide">
+                <span>URL del vídeo (http/https, material autorizado)</span>
+                <input id="epVideoUrl" type="url" placeholder="https://…" />
+              </label>
+              <div class="field field-wide">
+                <button class="btn btn-primary" id="epSubmit" type="submit">Añadir episodio</button>
+                <p id="epMessage" class="admin-message" hidden></p>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section class="admin-card" aria-labelledby="reportsTitle">
+          <h2 id="reportsTitle">Reportes de soporte</h2>
+          <div id="reportList" class="admin-list admin-list-tight"></div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="/admin.js"></script>
+  </body>
+</html>
