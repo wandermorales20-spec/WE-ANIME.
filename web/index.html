@@ -115,6 +115,12 @@
       <button class="auth-tab active" id="authLoginTab" type="button" role="tab" aria-selected="true">Entrar</button>
       <button class="auth-tab" id="authRegisterTab" type="button" role="tab" aria-selected="false">Crear cuenta</button>
     </div>
+    <button class="btn google-btn" id="googleBtn" type="button" disabled>
+      <span class="google-icon" aria-hidden="true">G</span>
+      Continuar con Google
+    </button>
+    <p class="auth-message info" id="googleHint" hidden></p>
+    <p class="auth-divider"><span>o con tu correo</span></p>
     <form id="authForm" novalidate>
       <label class="field" id="displayNameField" hidden>
         <span>Nombre visible</span>
@@ -135,6 +141,47 @@
       </div>
       <p class="muted small">Tu contraseña se guarda cifrada con scrypt y la sesión usa una cookie httpOnly de 30 días.</p>
     </form>
+  </div>
+</dialog>
+
+<dialog id="profileDialog" class="detail profile-dialog">
+  <div class="profile-body">
+    <p class="eyebrow">Tu cuenta</p>
+    <h2>Mi perfil</h2>
+    <div class="profile-head">
+      <div class="profile-avatar" id="profileAvatar"></div>
+      <div class="profile-identity">
+        <p class="profile-name" id="profileName">—</p>
+        <p class="muted small" id="profileEmail"></p>
+        <div class="profile-badges" id="profileBadges"></div>
+      </div>
+    </div>
+    <div class="profile-photo-actions">
+      <label class="btn btn-ghost btn-sm" for="avatarInput">Subir foto</label>
+      <input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <button class="btn btn-ghost btn-sm" id="avatarRemoveBtn" type="button">Quitar foto</button>
+      <span class="muted small" id="avatarStatus"></span>
+    </div>
+    <form id="profileForm" novalidate>
+      <label class="field">
+        <span>Nombre de usuario</span>
+        <input id="profileDisplayName" type="text" maxlength="40" autocomplete="nickname" required>
+      </label>
+      <label class="field">
+        <span>Descripción personal</span>
+        <textarea id="profileBio" rows="3" maxlength="280" placeholder="Cuéntanos qué anime te gustan"></textarea>
+      </label>
+      <p class="auth-message" id="profileMessage" role="status" hidden></p>
+      <div class="auth-actions">
+        <button class="btn btn-primary" id="profileSaveBtn" type="submit">Guardar cambios</button>
+        <button class="btn btn-ghost" id="profileCloseBtn" type="button">Cerrar</button>
+      </div>
+    </form>
+    <div class="owner-panel" id="ownerPanel" hidden>
+      <h3>Verificación FOUNDER / CEO</h3>
+      <p class="muted small">Tu correo está autorizado en el servidor. Activa la insignia para mostrarla en tu perfil y junto a tu nombre.</p>
+      <button class="btn btn-primary btn-sm" id="ownerActivateBtn" type="button">Activar insignia FOUNDER / CEO</button>
+    </div>
   </div>
 </dialog>
 
