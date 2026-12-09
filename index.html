@@ -37,8 +37,8 @@ dialog{background:#11182b;color:white;border:1px solid #3a4b70;border-radius:20p
 </main>
 <footer>WE ANIME · Proyecto en desarrollo · Interfaz en español</footer>
 <dialog id="details"><button class="close" id="closeDialog">Cerrar</button><div class="eyebrow">Ficha del anime</div><h2 id="dTitle"></h2><p id="dDesc"></p><p id="dMeta" class="muted"></p><p class="small muted">Las temporadas y los episodios aparecerán aquí cuando se conecte el catálogo real.</p><div class="dialog-actions"><button class="primary" id="favBtn">Añadir a mi lista</button></div></dialog>
-<dialog id="authDialog"><button class="close" id="authClose" type="button">Cerrar</button><div class="eyebrow">WE ANIME · Cuenta</div><h2 id="authHeading">Iniciar sesión</h2><div class="auth-switch"><button class="secondary" id="showLogin" type="button">Iniciar sesión</button><button class="secondary" id="showSignup" type="button">Crear cuenta</button></div><form class="auth-card" id="loginForm"><label>Correo electrónico<input id="loginEmail" type="email" autocomplete="email" required></label><label>Contraseña<input id="loginPassword" type="password" autocomplete="current-password" required minlength="8"></label><button class="primary" type="submit">Entrar</button><button class="secondary" id="forgotPassword" type="button">Olvidé mi contraseña</button></form><form class="auth-card" id="signupForm" hidden><label>Nombre de usuario<input id="signupName" type="text" maxlength="40" autocomplete="nickname" required></label><label>Correo electrónico<input id="signupEmail" type="email" autocomplete="email" required></label><label>Contraseña (mínimo 8 caracteres)<input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required></label><label>Repetir contraseña<input id="signupConfirm" type="password" autocomplete="new-password" minlength="8" required></label><button class="primary" type="submit">Crear cuenta y verificar correo</button></form><p class="auth-message" id="authMessage" role="status" aria-live="polite">Tu cuenta se protegerá con verificación por correo.</p></dialog>
-<dialog id="profileDialog"><button class="close" id="profileClose" type="button">Cerrar</button><div class="eyebrow">WE ANIME · Mi cuenta</div><h2>Perfil y ajustes</h2><div class="profile-top"><img id="profileAvatar" alt="Foto de perfil"><label>Cambiar foto de perfil<input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div><form class="auth-card" id="profileForm"><label>Nombre visible<input id="profileName" type="text" maxlength="40" required></label><label>Correo electrónico<input id="profileEmail" type="email" readonly></label><button class="primary" type="submit">Guardar perfil</button></form><hr style="border-color:#293653;width:100%;margin:18px 0"><form class="auth-card" id="passwordForm"><h3 style="margin:0">Cambiar contraseña</h3><label>Nueva contraseña<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label><label>Repetir nueva contraseña<input id="newPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></label><button class="secondary" type="submit">Actualizar contraseña</button></form><p class="auth-message" id="profileMessage" role="status" aria-live="polite">Tus datos se guardan en tu cuenta.</p><button class="secondary" id="signOut" type="button">Cerrar sesión</button></dialog>
+<dialog id="authDialog"><button class="close" id="authClose" type="button">Cerrar</button><div class="eyebrow">WE ANIME · Cuenta</div><h2 id="authHeading">Iniciar sesión</h2><div class="auth-switch"><button class="secondary" id="showLogin" type="button">Iniciar sesión</button><button class="secondary" id="showSignup" type="button">Crear cuenta</button></div><button class="secondary" id="googleSignIn" type="button">Continuar con Google</button><p class="auth-message" id="googleMessage" role="status" aria-live="polite" hidden></p><form class="auth-card" id="loginForm"><label>Correo electrónico<input id="loginEmail" type="email" autocomplete="email" required></label><label>Contraseña<input id="loginPassword" type="password" autocomplete="current-password" required minlength="8"></label><button class="primary" type="submit">Entrar</button><button class="secondary" id="forgotPassword" type="button">Olvidé mi contraseña</button></form><form class="auth-card" id="signupForm" hidden><label>Nombre de usuario<input id="signupName" type="text" maxlength="40" autocomplete="nickname" required></label><label>Correo electrónico<input id="signupEmail" type="email" autocomplete="email" required></label><label>Contraseña (mínimo 8 caracteres)<input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required></label><label>Repetir contraseña<input id="signupConfirm" type="password" autocomplete="new-password" minlength="8" required></label><button class="primary" type="submit">Crear cuenta y verificar correo</button></form><p class="auth-message" id="authMessage" role="status" aria-live="polite">Tu cuenta se protegerá con verificación por correo.</p></dialog>
+<dialog id="profileDialog"><button class="close" id="profileClose" type="button">Cerrar</button><div class="eyebrow">WE ANIME · Mi cuenta</div><h2>Perfil y ajustes</h2><div class="profile-top"><img id="profileAvatar" alt="Foto de perfil"><label>Cambiar foto de perfil<input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div><form class="auth-card" id="profileForm"><label>Nombre visible<input id="profileName" type="text" maxlength="40" required></label><label>Descripción personal<input id="profileBio" type="text" maxlength="160" placeholder="Cuéntales algo a los demás"></label><label>Correo electrónico<input id="profileEmail" type="email" readonly></label><button class="primary" type="submit">Guardar perfil</button></form><hr style="border-color:#293653;width:100%;margin:18px 0"><form class="auth-card" id="preferencesForm"><h3 style="margin:0">Preferencias de cuenta</h3><label>Idioma preferido<select id="preferredLanguage"><option value="es">Español</option><option value="en">English</option></select></label><label style="display:flex;align-items:center;gap:10px"><input id="autoplayPreference" type="checkbox"> Reproducir automáticamente el siguiente episodio</label><label style="display:flex;align-items:center;gap:10px"><input id="historyPreference" type="checkbox"> Guardar mi historial de reproducción</label><button class="secondary" type="submit">Guardar preferencias</button></form><hr style="border-color:#293653;width:100%;margin:18px 0"><form class="auth-card" id="passwordForm"><h3 style="margin:0">Cambiar contraseña</h3><label>Nueva contraseña<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label><label>Repetir nueva contraseña<input id="newPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></label><button class="secondary" type="submit">Actualizar contraseña</button></form><p class="auth-message" id="profileMessage" role="status" aria-live="polite">Tus datos se guardan en tu cuenta.</p><button class="secondary" id="signOut" type="button">Cerrar sesión</button></dialog>
 <script>
 const titles=[
 {name:"Los siete pecados capitales",genre:"Aventura",year:"2014",desc:"Un grupo de caballeros legendarios vuelve a reunirse para proteger el reino de Britannia.",colors:["#713f91","#172554"]},
@@ -86,12 +86,17 @@ $("profileClose").addEventListener("click",()=>profileDialog.close());
 $("showLogin").addEventListener("click",()=>setAuthMode("login"));
 $("showSignup").addEventListener("click",()=>setAuthMode("signup"));
 async function loadProfile(user){
- const {data,error}=await supabase.from("profiles").select("display_name,avatar_url").eq("id",user.id).maybeSingle();
+ const {data,error}=await supabase.from("profiles").select("display_name,avatar_url,bio,preferences").eq("id",user.id).maybeSingle();
  if(error) throw error;
- currentProfile=data||{display_name:user.user_metadata?.display_name||"",avatar_url:""};
+ currentProfile=data||{display_name:user.user_metadata?.display_name||user.user_metadata?.full_name||"",avatar_url:user.user_metadata?.avatar_url||user.user_metadata?.picture||"",bio:"",preferences:{}};
  $("profileName").value=currentProfile.display_name||"";
+ $("profileBio").value=currentProfile.bio||"";
  $("profileEmail").value=user.email||"";
  $("profileAvatar").src=currentProfile.avatar_url||avatarFallback;
+ const prefs=currentProfile.preferences||{};
+ $("preferredLanguage").value=prefs.language||"es";
+ $("autoplayPreference").checked=prefs.autoplay===true;
+ $("historyPreference").checked=prefs.save_history!==false;
 }
 async function syncSession(){
  const {data:{session}}=await supabase.auth.getSession();
@@ -101,6 +106,11 @@ async function syncSession(){
  $("accountOpen").textContent=currentUser?"Mi cuenta":"";
  if(currentUser){try{await loadProfile(currentUser)}catch(e){console.error(e);say("profileMessage","No se pudo cargar el perfil: "+e.message)}}
 }
+$("googleSignIn").addEventListener("click",async()=>{
+ $("googleSignIn").disabled=true;say("googleMessage","Conectando con Google...");$("googleMessage").hidden=false;
+ const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+"/",queryParams:{access_type:"offline",prompt:"select_account"}}});
+ if(error){say("googleMessage","No se pudo iniciar con Google: "+error.message);$("googleSignIn").disabled=false;}
+});
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
  say("authMessage","Comprobando cuenta...");
@@ -126,11 +136,19 @@ $("forgotPassword").addEventListener("click",async()=>{
 });
 $("profileForm").addEventListener("submit",async e=>{
  e.preventDefault();if(!currentUser)return;
- const display_name=$("profileName").value.trim();if(!display_name){say("profileMessage","Escribe un nombre visible.");return}
+ const display_name=$("profileName").value.trim(),bio=$("profileBio").value.trim();if(!display_name){say("profileMessage","Escribe un nombre visible.");return}
  say("profileMessage","Guardando perfil...");
- const {error}=await supabase.from("profiles").update({display_name,updated_at:new Date().toISOString()}).eq("id",currentUser.id);
+ const {error}=await supabase.from("profiles").update({display_name,bio,updated_at:new Date().toISOString()}).eq("id",currentUser.id);
  if(error){say("profileMessage","No se pudo guardar: "+error.message);return}
- currentProfile={...currentProfile,display_name};say("profileMessage","Perfil actualizado.");
+ currentProfile={...currentProfile,display_name,bio};say("profileMessage","Perfil actualizado.");
+});
+$("preferencesForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!currentUser)return;
+ const preferences={language:$("preferredLanguage").value,autoplay:$("autoplayPreference").checked,save_history:$("historyPreference").checked};
+ say("profileMessage","Guardando preferencias...");
+ const {error}=await supabase.from("profiles").update({preferences,updated_at:new Date().toISOString()}).eq("id",currentUser.id);
+ if(error){say("profileMessage","No se pudieron guardar las preferencias: "+error.message);return}
+ currentProfile={...currentProfile,preferences};say("profileMessage","Preferencias guardadas en tu cuenta.");
 });
 $("avatarFile").addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file||!currentUser)return;
