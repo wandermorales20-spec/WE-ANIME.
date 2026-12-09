@@ -8,6 +8,7 @@ Proyecto de una plataforma de catálogo de anime en español, con diseño oscuro
 - Alojamiento: Cloudflare Pages.
 - Repositorio: https://github.com/wandermorales20-spec/WE-ANIME.
 - Rama de producción: `main`.
+- La integración automática se está verificando con cambios en esta rama.
 
 ## Estado actual
 
