@@ -80,15 +80,17 @@ function renderAuth() {
   const area = el('authArea');
   if (!area) return;
   if (state.user) {
+    const staff = Boolean(state.user.isAdmin || state.user.isFounder || state.user.role === 'moderator');
     area.innerHTML = `
-      ${
-        state.user.role === 'admin'
-          ? '<a class="btn btn-ghost btn-sm" href="/admin.html">Panel</a>'
-          : ''
-      }
-      <span class="user-chip" title="${escapeHtml(state.user.email)}">${escapeHtml(state.user.displayName)}</span>
+      ${staff ? '<a class="btn btn-ghost btn-sm" href="/admin.html">Panel</a>' : ''}
+      <button class="user-chip" id="profileBtn" type="button" title="${escapeHtml(state.user.email)}">
+        ${avatarMarkup(state.user)}
+        <span class="user-name">${escapeHtml(state.user.displayName)}</span>
+        ${badgeMarkup(state.user)}
+      </button>
       <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Salir</button>`;
     el('logoutBtn').addEventListener('click', logout);
+    el('profileBtn').addEventListener('click', openProfile);
   } else {
     area.innerHTML =
       '<button class="btn btn-primary btn-sm" id="openAuthBtn" type="button">Entrar</button>';
