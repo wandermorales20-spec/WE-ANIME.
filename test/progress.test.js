@@ -77,7 +77,7 @@ test('guardar avance deja el episodio en continuar viendo', async () => {
   assert.equal(items[0].durationSeconds, 1440);
 });
 
-test('completar el episodio lo saca de continuar viendo y lo marca como visto', async () => {
+test('al completar, la serie sigue en continuar viendo con el siguiente episodio', async () => {
   const { cookie } = await register('progreso2@we-anime.test');
   const episode = await firstEpisode();
 
@@ -96,7 +96,11 @@ test('completar el episodio lo saca de continuar viendo y lo marca como visto', 
   assert.equal(finished.completed, true);
 
   const continueList = await fetch(`${base}/api/me/progress`, { headers: { Cookie: cookie } });
-  assert.deepEqual((await continueList.json()).items, []);
+  const { items: continueItems } = await continueList.json();
+  assert.equal(continueItems.length, 1);
+  assert.equal(continueItems[0].completed, true);
+  assert.equal(continueItems[0].episodeNumber, episode.number);
+  assert.equal(continueItems[0].nextEpisode.number, episode.number + 1);
 
   const animeList = await fetch(`${base}/api/me/progress/anime/frieren`, {
     headers: { Cookie: cookie },

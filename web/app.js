@@ -225,10 +225,18 @@ async function loadProgress() {
   try {
     const { items } = await apiFetch('/me/progress');
     state.continueItems = items;
+    for (const item of items) {
+      state.progress[item.episodeId] = {
+        positionSeconds: item.positionSeconds,
+        durationSeconds: item.durationSeconds,
+        completed: Boolean(item.completed),
+      };
+    }
   } catch {
     state.continueItems = [];
   }
   renderContinue();
+  markWatchedBadges();
 }
 
 function renderContinue() {
@@ -240,22 +248,49 @@ function renderContinue() {
       const percent = item.durationSeconds
         ? Math.min(100, Math.round((item.positionSeconds / item.durationSeconds) * 100))
         : 0;
+      const next = item.completed ? item.nextEpisode : null;
+      const target = next
+        ? {
+            id: next.id,
+            number: next.number,
+            title: next.title,
+            seasonNumber: next.seasonNumber,
+            videoUrl: next.videoUrl,
+          }
+        : {
+            id: item.episodeId,
+            number: item.episodeNumber,
+            title: item.episodeTitle,
+            seasonNumber: item.seasonNumber,
+            videoUrl: item.videoUrl,
+          };
+      const label = next
+        ? `Visto el ep. ${item.episodeNumber} · sigue con el ep. ${next.number}`
+        : item.completed
+          ? `Visto el ep. ${item.episodeNumber} · sin más episodios`
+          : `T${item.seasonNumber} · Episodio ${item.episodeNumber}`;
+      const status = item.completed
+        ? next
+          ? `Siguiente: ${escapeHtml(next.title)}`
+          : 'Serie al día'
+        : `${percent}% visto`;
       return `
       <article class="card continue-card" data-slug="${escapeHtml(item.anime.slug)}"
-               data-episode-id="${item.episodeId}"
-               data-episode-number="${item.episodeNumber}"
-               data-season-number="${item.seasonNumber}"
-               data-episode-title="${escapeHtml(item.episodeTitle)}"
-               data-video-url="${escapeHtml(item.videoUrl || '')}"
-               data-duration="${item.durationSeconds ?? ''}"
+               data-anime-title="${escapeHtml(item.anime.title)}"
+               data-episode-id="${target.id}"
+               data-episode-number="${target.number}"
+               data-season-number="${target.seasonNumber}"
+               data-episode-title="${escapeHtml(target.title || '')}"
+               data-video-url="${escapeHtml(target.videoUrl || '')}"
+               data-duration="${item.completed ? '' : item.durationSeconds ?? ''}"
                tabindex="0" role="button"
-               aria-label="Continuar ${escapeHtml(item.anime.title)}, episodio ${item.episodeNumber}">
+               aria-label="Continuar ${escapeHtml(item.anime.title)}, episodio ${target.number}">
         ${posterMarkup(item.anime)}
         <div class="card-body">
           <strong>${escapeHtml(item.anime.title)}</strong>
-          <span class="muted small card-genres">T${item.seasonNumber} · Episodio ${item.episodeNumber}</span>
-          <div class="progress-bar" role="presentation"><span style="width:${percent}%"></span></div>
-          <span class="muted small">${percent}% visto</span>
+          <span class="muted small card-genres">${label}</span>
+          <div class="progress-bar" role="presentation"><span style="width:${item.completed ? 100 : percent}%"></span></div>
+          <span class="muted small">${status}</span>
         </div>
       </article>`;
     })

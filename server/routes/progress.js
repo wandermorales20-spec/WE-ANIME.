@@ -12,6 +12,7 @@ const CONTINUE_SQL = `
          e.video_url AS videoUrl,
          s.number AS seasonNumber,
          a.slug AS animeSlug,
+         a.id AS animeId,
          a.title AS animeTitle,
          a.poster_color_a AS colorA,
          a.poster_color_b AS colorB,
@@ -20,7 +21,7 @@ const CONTINUE_SQL = `
     JOIN episodes e ON e.id = w.episode_id
     JOIN seasons s ON s.id = e.season_id
     JOIN animes a ON a.id = s.anime_id
-   WHERE w.user_id = ? AND w.completed = 0 AND a.status = 'published'
+   WHERE w.user_id = ? AND a.status = 'published'
    ORDER BY w.updated_at DESC
 `;
 
@@ -32,6 +33,7 @@ function mapContinueRow(row) {
     seasonNumber: row.seasonNumber,
     positionSeconds: Number(row.positionSeconds) || 0,
     durationSeconds: row.durationSeconds === null ? null : Number(row.durationSeconds),
+    completed: row.completed === 1,
     updatedAt: row.updatedAt,
     videoUrl: row.videoUrl || null,
     anime: {
@@ -54,12 +56,39 @@ export default function progressRouter(db) {
 
   router.get('/me/progress', session, requireUser, (req, res) => {
     const rows = db.prepare(CONTINUE_SQL).all(req.user.id);
+    const nextEpisodeStatement = db.prepare(
+      `SELECT e2.id AS id, e2.number AS number, e2.title AS title,
+              e2.video_url AS videoUrl, s2.number AS seasonNumber
+         FROM episodes e2
+         JOIN seasons s2 ON s2.id = e2.season_id
+        WHERE s2.anime_id = ? AND e2.published = 1
+          AND (s2.number > ? OR (s2.number = ? AND e2.number > ?))
+        ORDER BY s2.number, e2.number
+        LIMIT 1`
+    );
+
     const seenAnime = new Set();
     const items = [];
     for (const row of rows) {
       if (seenAnime.has(row.animeSlug)) continue;
       seenAnime.add(row.animeSlug);
-      items.push(mapContinueRow(row));
+      const item = mapContinueRow(row);
+      const next = nextEpisodeStatement.get(
+        row.animeId,
+        row.seasonNumber,
+        row.seasonNumber,
+        row.episodeNumber
+      );
+      item.nextEpisode = next
+        ? {
+            id: next.id,
+            number: next.number,
+            title: next.title,
+            seasonNumber: next.seasonNumber,
+            videoUrl: next.videoUrl || null,
+          }
+        : null;
+      items.push(item);
       if (items.length >= 12) break;
     }
     res.json({ items });
