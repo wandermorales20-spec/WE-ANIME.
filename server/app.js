@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import catalogRouter from './routes/catalog.js';
+import authRouter from './routes/auth.js';
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 export const WEB_DIR = path.join(moduleDir, '..', 'web');
@@ -24,6 +25,7 @@ export function createApp(db) {
   });
 
   app.use('/api', catalogRouter(db));
+  app.use('/api', authRouter(db));
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'not_found', message: 'Ruta de API no encontrada.' });
   });

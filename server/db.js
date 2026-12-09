@@ -78,6 +78,14 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  expires_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS favorites (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   anime_id INTEGER NOT NULL REFERENCES animes(id) ON DELETE CASCADE,
@@ -111,6 +119,8 @@ CREATE INDEX IF NOT EXISTS idx_seasons_anime ON seasons (anime_id);
 CREATE INDEX IF NOT EXISTS idx_episodes_season ON episodes (season_id);
 CREATE INDEX IF NOT EXISTS idx_animes_status ON animes (status);
 CREATE INDEX IF NOT EXISTS idx_animes_featured ON animes (featured);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions (expires_at);
 `;
 
 export function migrate(db) {
