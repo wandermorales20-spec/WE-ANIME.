@@ -12,7 +12,7 @@ const SORTS = {
 
 const BASE_COLUMNS = `
   a.id, a.slug, a.title, a.original_title, a.synopsis, a.year, a.type, a.age_rating, a.studio,
-  a.poster_color_a, a.poster_color_b, a.poster_url, a.featured,
+  a.poster_color_a, a.poster_color_b, a.poster_url, a.featured, a.status,
   (SELECT COUNT(*) FROM seasons s WHERE s.anime_id = a.id) AS season_count,
   (SELECT COUNT(*) FROM episodes e
      JOIN seasons s2 ON s2.id = e.season_id
@@ -60,6 +60,7 @@ export default function catalogRouter(db) {
     return {
       id: row.id,
       slug: row.slug,
+      status: row.status,
       title: row.title,
       originalTitle: row.original_title,
       synopsis: row.synopsis,
@@ -180,7 +181,10 @@ export default function catalogRouter(db) {
       })),
     }));
 
-    res.json({ anime: serializeAnime(row, genreMap.get(row.id) ?? []), seasons });
+    // Representación del recurso: los campos del anime también en la raíz,
+    // conservando `anime` y `seasons` para los clientes existentes.
+    const anime = serializeAnime(row, genreMap.get(row.id) ?? []);
+    res.json({ ...anime, anime, seasons });
   });
 
   return router;
