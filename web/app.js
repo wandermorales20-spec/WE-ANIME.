@@ -82,15 +82,25 @@ function renderAuth() {
   if (state.user) {
     const staff = Boolean(state.user.isAdmin || state.user.isFounder || state.user.role === 'moderator');
     area.innerHTML = `
-      ${staff ? '<a class="btn btn-ghost btn-sm" href="/admin.html">Panel</a>' : ''}
-      <button class="user-chip" id="profileBtn" type="button" title="${escapeHtml(state.user.email)}">
-        ${avatarMarkup(state.user)}
-        <span class="user-name">${escapeHtml(state.user.displayName)}</span>
-        ${badgeMarkup(state.user)}
-      </button>
-      <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Salir</button>`;
+      <details class="user-menu" id="userMenu">
+        <summary class="user-chip" title="Abrir menú de cuenta">
+          ${avatarMarkup(state.user)}
+          <span class="user-name">${escapeHtml(state.user.displayName)}</span>
+          ${badgeMarkup(state.user)}
+          <span class="user-menu-caret" aria-hidden="true">▾</span>
+        </summary>
+        <div class="user-menu-panel" role="menu">
+          <p class="user-menu-head">
+            <strong>${escapeHtml(state.user.displayName)}</strong>
+            <span class="muted small">${escapeHtml(state.user.email)}</span>
+          </p>
+          <a class="user-menu-item" id="menuProfileLink" href="/perfil.html" role="menuitem">Mi perfil</a>
+          ${staff ? '<a class="user-menu-item" href="/admin.html" role="menuitem">Panel de administración</a>' : ''}
+          <button class="user-menu-item user-menu-item--danger" id="logoutBtn" type="button" role="menuitem">Cerrar sesión</button>
+        </div>
+      </details>`;
     el('logoutBtn').addEventListener('click', logout);
-    el('profileBtn').addEventListener('click', openProfile);
+    el('menuProfileLink').addEventListener('click', () => el('userMenu').removeAttribute('open'));
   } else {
     area.innerHTML =
       '<button class="btn btn-primary btn-sm" id="openAuthBtn" type="button">Entrar</button>';
@@ -218,119 +228,6 @@ function handleOAuthReturn() {
   if (result === 'error') {
     openAuth('login');
     setAuthMessage(reasons[reason] || 'No se pudo completar el acceso con Google.', 'error');
-  }
-}
-
-function setProfileMessage(text, kind = 'info') {
-  const box = el('profileMessage');
-  if (!box) return;
-  box.textContent = text || '';
-  box.className = `auth-message${text ? ` ${kind}` : ''}`;
-  box.hidden = !text;
-}
-
-function renderProfile(user) {
-  if (!user) return;
-  const holder = el('profileAvatar');
-  if (holder) holder.innerHTML = avatarMarkup(user, 'lg');
-  el('profileName').textContent = user.displayName;
-  el('profileEmail').textContent = user.email;
-  el('profileBadges').innerHTML =
-    badgeMarkup(user) || '<span class="badge badge-muted">MIEMBRO</span>';
-  el('profileDisplayName').value = user.displayName || '';
-  el('profileBio').value = user.bio || '';
-  el('avatarRemoveBtn').disabled = !user.avatarUrl;
-  el('ownerPanel').hidden = !user.founderPending;
-  el('avatarStatus').textContent =
-    user.provider === 'google' ? 'Cuenta vinculada con Google' : '';
-  setProfileMessage('');
-}
-
-function openProfile() {
-  if (!state.user) return;
-  renderProfile(state.user);
-  const dialog = el('profileDialog');
-  if (dialog && !dialog.open) dialog.showModal();
-}
-
-async function saveProfile(event) {
-  event.preventDefault();
-  const button = el('profileSaveBtn');
-  button.disabled = true;
-  setProfileMessage('Guardando…');
-  try {
-    const data = await apiSend('/me', 'PATCH', {
-      displayName: el('profileDisplayName').value.trim(),
-      bio: el('profileBio').value.trim(),
-    });
-    state.user = data.user;
-    renderAuth();
-    renderProfile(state.user);
-    setProfileMessage('Perfil actualizado.', 'ok');
-  } catch (error) {
-    setProfileMessage(error.message, 'error');
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function uploadAvatar(file) {
-  if (!file) return;
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-    setProfileMessage('Usa una imagen PNG, JPG o WebP.', 'error');
-    return;
-  }
-  if (file.size > 2 * 1024 * 1024) {
-    setProfileMessage('La imagen supera 2 MB. Elige una más ligera.', 'error');
-    return;
-  }
-  el('avatarStatus').textContent = 'Subiendo foto…';
-  try {
-    const response = await fetch('/api/me/avatar', {
-      method: 'POST',
-      headers: { 'Content-Type': file.type },
-      body: file,
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data?.message || `Error ${response.status}`);
-    state.user = data.user;
-    renderAuth();
-    renderProfile(state.user);
-    setProfileMessage('Foto actualizada.', 'ok');
-  } catch (error) {
-    setProfileMessage(error.message, 'error');
-    el('avatarStatus').textContent = '';
-  }
-}
-
-async function removeAvatar() {
-  el('avatarStatus').textContent = 'Quitando foto…';
-  try {
-    const data = await apiSend('/me/avatar', 'DELETE');
-    state.user = data.user;
-    renderAuth();
-    renderProfile(state.user);
-    setProfileMessage('Foto eliminada. Usas el avatar predeterminado.', 'ok');
-  } catch (error) {
-    setProfileMessage(error.message, 'error');
-    el('avatarStatus').textContent = '';
-  }
-}
-
-async function activateOwner() {
-  const button = el('ownerActivateBtn');
-  button.disabled = true;
-  setProfileMessage('Verificando tu correo autorizado…');
-  try {
-    const data = await apiSend('/owner/activate', 'POST');
-    state.user = data.user;
-    renderAuth();
-    renderProfile(state.user);
-    setProfileMessage('Insignia FOUNDER / CEO activada.', 'ok');
-  } catch (error) {
-    setProfileMessage(error.message, 'error');
-  } finally {
-    button.disabled = false;
   }
 }
 
@@ -996,15 +893,6 @@ function bindEvents() {
   el('authRegisterTab').addEventListener('click', () => setAuthMode('register'));
   el('authForm').addEventListener('submit', submitAuth);
   el('authCancelBtn').addEventListener('click', () => el('authDialog').close());
-  el('profileForm').addEventListener('submit', saveProfile);
-  el('profileCloseBtn').addEventListener('click', () => el('profileDialog').close());
-  el('avatarRemoveBtn').addEventListener('click', removeAvatar);
-  el('ownerActivateBtn').addEventListener('click', activateOwner);
-  el('avatarInput').addEventListener('change', (event) => {
-    const file = event.target.files && event.target.files[0];
-    event.target.value = '';
-    uploadAvatar(file);
-  });
   el('authDialog').addEventListener('click', (event) => {
     if (event.target === el('authDialog')) el('authDialog').close();
   });

@@ -264,3 +264,47 @@
   background: rgba(255, 255, 255, 0.05);
   color: inherit;
 }
+
+/* Menú de usuario del encabezado (Mi perfil, Panel, Cerrar sesión). */
+.user-menu { position: relative; }
+.user-menu > summary { list-style: none; cursor: pointer; }
+.user-menu > summary::-webkit-details-marker { display: none; }
+.user-menu-caret { font-size: 0.7rem; color: var(--muted); margin-left: 2px; }
+.user-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 60;
+  min-width: 236px;
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.user-menu-head {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 4px;
+  padding: 6px 10px 10px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.user-menu-item {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.user-menu-item:hover,
+.user-menu-item:focus-visible { background: var(--panel-2); }
+.user-menu-item--danger { color: #fca5a5; }

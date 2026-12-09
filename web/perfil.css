@@ -344,3 +344,6 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.auth-message.ok { color: #6ee7b7; }
+.auth-message.error { color: #fca5a5; }
